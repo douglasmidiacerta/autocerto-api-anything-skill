@@ -1901,20 +1901,6 @@
         "body": "__RequestVerificationToken=&Codigo=0&salvar=false&Usuario.Codigo=90296&Veiculo.Codigo=&LeadInteresse.Codigo=2&Midia.Codigo=8&Termometro=2&LeadInteressado.Nome=&LeadInteressado.Email=&LeadInteressado.Telefone=&LeadInteressado.Telefone2=&LeadInteressado.Cpf=&LeadInteressado.DataNascimento=&LeadInteressado.Bairro=&LeadInteressado.Cep=&Teor="
       },
       "slots": [
-<<<<<<< Updated upstream
-        {
-          "param": "id",
-          "at": [
-            "query:id"
-          ]
-        },
-        {
-          "param": "idVeiculo",
-          "at": [
-            "query:idVeiculo"
-          ]
-        }
-=======
         { "ref": "session:requestVerificationToken", "at": ["form:__RequestVerificationToken"] },
         { "param": "nome", "at": ["form:LeadInteressado.Nome"] },
         { "param": "telefone", "at": ["form:LeadInteressado.Telefone"] },
@@ -1927,7 +1913,6 @@
         { "param": "cpf", "at": ["form:LeadInteressado.Cpf"] },
         { "param": "dataNascimento", "at": ["form:LeadInteressado.DataNascimento"] },
         { "param": "teor", "at": ["form:Teor"] }
->>>>>>> Stashed changes
       ],
       "volatile": [],
       "trigger": {
@@ -1942,22 +1927,6 @@
         "format": "json"
       },
       "params": [
-<<<<<<< Updated upstream
-        {
-          "name": "id",
-          "type": "number",
-          "required": true,
-          "min": 1,
-          "description": "IdLead do lead"
-        },
-        {
-          "name": "idVeiculo",
-          "type": "number",
-          "required": true,
-          "min": 1,
-          "description": "IdVeiculo do veículo no estoque"
-        }
-=======
         { "name": "nome", "type": "string", "required": true, "description": "Nome do cliente" },
         { "name": "telefone", "type": "string", "required": true, "description": "Telefone/WhatsApp do cliente (ex.: (31) 99999-9999)" },
         { "name": "idVeiculo", "type": "number", "required": false, "min": 1, "description": "IdVeiculo do veículo de interesse (opcional)" },
@@ -1969,7 +1938,6 @@
         { "name": "cpf", "type": "string", "required": false, "description": "CPF do cliente (opcional)" },
         { "name": "dataNascimento", "type": "string", "required": false, "description": "Data de nascimento dd/mm/aaaa (opcional)" },
         { "name": "teor", "type": "string", "required": false, "description": "Observação/teor inicial (opcional)" }
->>>>>>> Stashed changes
       ],
       "readOnly": false,
       "minTier": 1,
