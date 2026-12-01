@@ -1886,19 +1886,22 @@
       "learnedLoggedIn": true
     },
     {
-      "name": "getVehiclePhotos",
-      "description": "Lista todas as fotos de um veículo do estoque para envio em conversa de lead (GET /Lead/FotosDoVeiculo?id={IdLead}&idVeiculo={IdVeiculo}).",
+      "name": "createLead",
+      "description": "ESCRITA: Cadastra um novo lead no AutoCerto (POST /Lead/Salvar) com nome e telefone obrigatórios e veículo/mídia/interesse/temperatura/teor opcionais.",
       "request": {
-        "method": "GET",
-        "url": "https://sistema.autocerto.com/Lead/FotosDoVeiculo?id=0&idVeiculo=0",
+        "method": "POST",
+        "url": "https://sistema.autocerto.com/Lead/Salvar",
         "headers": {
           "accept": "application/json, text/javascript, */*; q=0.01",
           "accept-language": "pt-BR,pt;q=0.9",
+          "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
           "x-requested-with": "XMLHttpRequest",
           "user-agent": "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-        }
+        },
+        "body": "__RequestVerificationToken=&Codigo=0&salvar=false&Usuario.Codigo=90296&Veiculo.Codigo=&LeadInteresse.Codigo=2&Midia.Codigo=8&Termometro=2&LeadInteressado.Nome=&LeadInteressado.Email=&LeadInteressado.Telefone=&LeadInteressado.Telefone2=&LeadInteressado.Cpf=&LeadInteressado.DataNascimento=&LeadInteressado.Bairro=&LeadInteressado.Cep=&Teor="
       },
       "slots": [
+<<<<<<< Updated upstream
         {
           "param": "id",
           "at": [
@@ -1911,20 +1914,35 @@
             "query:idVeiculo"
           ]
         }
+=======
+        { "ref": "session:requestVerificationToken", "at": ["form:__RequestVerificationToken"] },
+        { "param": "nome", "at": ["form:LeadInteressado.Nome"] },
+        { "param": "telefone", "at": ["form:LeadInteressado.Telefone"] },
+        { "param": "idVeiculo", "at": ["form:Veiculo.Codigo"] },
+        { "param": "midia", "at": ["form:Midia.Codigo"] },
+        { "param": "interesse", "at": ["form:LeadInteresse.Codigo"] },
+        { "param": "temperatura", "at": ["form:Termometro"] },
+        { "param": "usuarioCodigo", "at": ["form:Usuario.Codigo"] },
+        { "param": "email", "at": ["form:LeadInteressado.Email"] },
+        { "param": "cpf", "at": ["form:LeadInteressado.Cpf"] },
+        { "param": "dataNascimento", "at": ["form:LeadInteressado.DataNascimento"] },
+        { "param": "teor", "at": ["form:Teor"] }
+>>>>>>> Stashed changes
       ],
       "volatile": [],
       "trigger": {
-        "url": "https://sistema.autocerto.com/Lead/Conversas?idlead={id}",
+        "url": "https://sistema.autocerto.com/Lead/Lista",
         "companions": []
       },
       "match": {
-        "method": "GET",
-        "path": "/Lead/FotosDoVeiculo"
+        "method": "POST",
+        "path": "/Lead/Salvar"
       },
       "response": {
         "format": "json"
       },
       "params": [
+<<<<<<< Updated upstream
         {
           "name": "id",
           "type": "number",
@@ -1939,8 +1957,21 @@
           "min": 1,
           "description": "IdVeiculo do veículo no estoque"
         }
+=======
+        { "name": "nome", "type": "string", "required": true, "description": "Nome do cliente" },
+        { "name": "telefone", "type": "string", "required": true, "description": "Telefone/WhatsApp do cliente (ex.: (31) 99999-9999)" },
+        { "name": "idVeiculo", "type": "number", "required": false, "min": 1, "description": "IdVeiculo do veículo de interesse (opcional)" },
+        { "name": "midia", "type": "number", "required": false, "min": 1, "description": "ID da mídia (padrão: 8 = Loja)" },
+        { "name": "interesse", "type": "number", "required": false, "min": 1, "description": "ID do interesse (padrão: 2 = Seminovos)" },
+        { "name": "temperatura", "type": "number", "required": false, "min": 1, "max": 3, "description": "Temperatura: 1=Frio, 2=Morno (padrão), 3=Quente" },
+        { "name": "usuarioCodigo", "type": "number", "required": false, "min": 1, "description": "ID do vendedor responsável (padrão: 90296)" },
+        { "name": "email", "type": "string", "required": false, "description": "E-mail do cliente (opcional)" },
+        { "name": "cpf", "type": "string", "required": false, "description": "CPF do cliente (opcional)" },
+        { "name": "dataNascimento", "type": "string", "required": false, "description": "Data de nascimento dd/mm/aaaa (opcional)" },
+        { "name": "teor", "type": "string", "required": false, "description": "Observação/teor inicial (opcional)" }
+>>>>>>> Stashed changes
       ],
-      "readOnly": true,
+      "readOnly": false,
       "minTier": 1,
       "learnedLoggedIn": true
     },
