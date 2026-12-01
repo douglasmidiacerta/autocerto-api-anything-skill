@@ -6,54 +6,54 @@ import {
   withFileLock,
 } from "./lead-store.mjs";
 
-// 1. Reproduces Gefson Braga's duplicate bug (00:54:44 vs 00:54:57)
-const gefsonAfterFirstStoreReply = {
-  id: 51882658,
-  lastClientMessageId: 358882682,
-  info: { nome: "Gefson Braga" },
+// 1. Reproduces duplicate reply after client message when store already replied
+const afterFirstStoreReply = {
+  id: 100001,
+  lastClientMessageId: 200002,
+  info: { nome: "Cliente Exemplo" },
   items: [
-    { Id: 0, Chave: "teor", EhAgendamento: false, Tipo: 4, Texto: "OI! Quero saber mais sobre FIAT ARGO" },
-    { Id: 358882631, EhAgendamento: false, Tipo: 5, Texto: "Olá, Gefson!" },
-    { Id: 358882682, EhAgendamento: false, Tipo: 4, Texto: "Quero financiar" },
-    { Id: 358882733, EhAgendamento: false, Tipo: 5, Texto: "Perfeito, Gefson! Me passa CPF..." },
+    { Id: 0, Chave: "teor", EhAgendamento: false, Tipo: 4, Texto: "Tenho interesse no veículo anunciado" },
+    { Id: 200001, EhAgendamento: false, Tipo: 5, Texto: "Olá, Cliente Exemplo!" },
+    { Id: 200002, EhAgendamento: false, Tipo: 4, Texto: "Quero financiar" },
+    { Id: 200003, EhAgendamento: false, Tipo: 5, Texto: "Perfeito! Me passa CPF e data de nascimento..." },
   ],
 };
 
-assert.equal(getStoreRepliesAfterClient(gefsonAfterFirstStoreReply).length, 1);
-assert.equal(hasUnansweredClientMessage(gefsonAfterFirstStoreReply), false);
+assert.equal(getStoreRepliesAfterClient(afterFirstStoreReply).length, 1);
+assert.equal(hasUnansweredClientMessage(afterFirstStoreReply), false);
 
 const guardDuplicate = evaluateReplyGuards({
-  entry: gefsonAfterFirstStoreReply,
-  expectedLastClientMessageId: 358882682,
-  texto: "Perfeito, Gefson! Faço a simulação...",
+  entry: afterFirstStoreReply,
+  expectedLastClientMessageId: 200002,
+  texto: "Perfeito! Faço a simulação...",
   journal: {},
 });
 assert.equal(guardDuplicate.allowed, false);
 assert.equal(guardDuplicate.reason, "already_replied_after_client_message");
 
-// 2. Client replied again (358882786) -> allowed
-const gefsonWithNewClientReply = {
-  ...gefsonAfterFirstStoreReply,
-  lastClientMessageId: 358882786,
+// 2. Client replied again (200004) -> allowed
+const withNewClientReply = {
+  ...afterFirstStoreReply,
+  lastClientMessageId: 200004,
   items: [
-    ...gefsonAfterFirstStoreReply.items,
-    { Id: 358882786, EhAgendamento: false, Tipo: 4, Texto: "05833860679\n15/03/1982\nSem entrada" },
+    ...afterFirstStoreReply.items,
+    { Id: 200004, EhAgendamento: false, Tipo: 4, Texto: "00000000000\n01/01/1990\nSem entrada" },
   ],
 };
-assert.equal(hasUnansweredClientMessage(gefsonWithNewClientReply), true);
+assert.equal(hasUnansweredClientMessage(withNewClientReply), true);
 
 const guardAllowed = evaluateReplyGuards({
-  entry: gefsonWithNewClientReply,
-  expectedLastClientMessageId: 358882786,
-  texto: "Recebido, Gefson! Já vou rodar sua simulação.",
+  entry: withNewClientReply,
+  expectedLastClientMessageId: 200004,
+  texto: "Recebido! Já vou rodar sua simulação.",
   journal: {},
 });
 assert.equal(guardAllowed.allowed, true);
 
 // 3. Stale expectedLastClientMessageId -> blocked (new_client_message_detected_before_send)
 const guardRace = evaluateReplyGuards({
-  entry: gefsonWithNewClientReply,
-  expectedLastClientMessageId: 358882682,
+  entry: withNewClientReply,
+  expectedLastClientMessageId: 200002,
   texto: "Texto antigo",
   journal: {},
 });
@@ -64,14 +64,14 @@ assert.equal(guardRace.unseenClientMessages.length, 1);
 // 4. Local journal blocks rapid retry even before AutoCerto lists the sent item
 const now = Date.now();
 const guardJournal = evaluateReplyGuards({
-  entry: gefsonWithNewClientReply,
-  expectedLastClientMessageId: 358882786,
-  texto: "Recebido, Gefson! Já vou rodar sua simulação.",
+  entry: withNewClientReply,
+  expectedLastClientMessageId: 200004,
+  texto: "Recebido! Já vou rodar sua simulação.",
   journal: {
-    "51882658": {
-      lastRepliedClientMessageId: 358882786,
+    "100001": {
+      lastRepliedClientMessageId: 200004,
       sentAt: now - 2000,
-      normalizedText: "recebido, gefson! já vou rodar sua simulação.",
+      normalizedText: "recebido! já vou rodar sua simulação.",
     },
   },
   nowMs: now,
@@ -81,15 +81,15 @@ assert.equal(guardJournal.reason, "already_replied_in_local_journal");
 
 // 5. Followup mode blocks within cooldown, allows after cooldown with new text
 const guardCooldown = evaluateReplyGuards({
-  entry: gefsonAfterFirstStoreReply,
-  expectedLastClientMessageId: 358882682,
-  texto: "Oi Gefson, conseguiu ver minha mensagem?",
+  entry: afterFirstStoreReply,
+  expectedLastClientMessageId: 200002,
+  texto: "Oi, conseguiu ver minha mensagem?",
   allowFollowup: true,
   journal: {
-    "51882658": {
-      lastRepliedClientMessageId: 358882682,
+    "100001": {
+      lastRepliedClientMessageId: 200002,
       sentAt: now - 10_000,
-      normalizedText: "perfeito, gefson! me passa cpf...",
+      normalizedText: "perfeito! me passa cpf e data de nascimento...",
     },
   },
   nowMs: now,
@@ -98,15 +98,15 @@ assert.equal(guardCooldown.allowed, false);
 assert.equal(guardCooldown.reason, "duplicate_cooldown_active");
 
 const guardFollowupAllowed = evaluateReplyGuards({
-  entry: gefsonAfterFirstStoreReply,
-  expectedLastClientMessageId: 358882682,
-  texto: "Oi Gefson, conseguiu ver minha mensagem?",
+  entry: afterFirstStoreReply,
+  expectedLastClientMessageId: 200002,
+  texto: "Oi, conseguiu ver minha mensagem?",
   allowFollowup: true,
   journal: {
-    "51882658": {
-      lastRepliedClientMessageId: 358882682,
+    "100001": {
+      lastRepliedClientMessageId: 200002,
       sentAt: now - 200_000,
-      normalizedText: "perfeito, gefson! me passa cpf...",
+      normalizedText: "perfeito! me passa cpf e data de nascimento...",
     },
   },
   nowMs: now,

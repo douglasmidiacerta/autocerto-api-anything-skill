@@ -1,27 +1,25 @@
-import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { setTimeout as wait } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import {
   callAutocerto,
   hasUnansweredClientMessage,
   loadLeadStore,
   normalizeRows,
-  REPO_DIR,
+  STORE_DIR,
+  saveLeadStore,
   STORE_JSON_PATH,
   STORE_MD_PATH,
   syncLeadToStore,
   withFileLock,
 } from "./lead-store.mjs";
 
-const INTERVAL_MS = Number(process.env.WATCH_INTERVAL_MS || 120_000);
-const CLAIM_TTL_MS = Number(process.env.WATCH_CLAIM_TTL_MS || 1_800_000);
-const STATE_DIR = path.join(REPO_DIR, ".locks");
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const INTERVAL_MS = Number(process.env.WATCH_INTERVAL_MS || 60_000);
+const STATE_DIR = path.join(STORE_DIR, ".locks");
 const STATE_FILE = process.env.WATCH_STATE_FILE || path.join(STATE_DIR, "watch-state.json");
-const SERVICE_STATE_FILE = process.env.WATCH_SERVICE_STATE_FILE || path.join(STATE_DIR, "watch-service.json");
 const PID_FILE = process.env.WATCH_PID_FILE || path.join(STATE_DIR, "watch-autocerto.pid");
 const MAX_CONSECUTIVE_ERRORS = 3;
-const LEADS_PER_PAGE = 25;
 
 const FOLDER_MONITORS = [
   { counterKey: "Pendente", pasta: "pend" },
@@ -34,13 +32,9 @@ const FOLDER_MONITORS = [
 const COUNT_ONLY_MONITORS = ["PendenteFinalizacao"];
 
 const args = new Set(process.argv.slice(2));
-const command = process.argv[2];
 const SEED_MODE = args.has("--seed");
 const ONCE_MODE = args.has("--once");
-const SERVICE_MODE = args.has("--service");
 const DRY_CATEGORIZE = args.has("--dry-categorize");
-const REPLY_ONLY_MODE = command === "--wait-reply";
-const COMPACT_MODE = REPLY_ONLY_MODE || args.has("--compact");
 
 let consecutiveErrors = 0;
 
@@ -157,35 +151,52 @@ function loadState() {
   }
 }
 
-function saveState(state, file = STATE_FILE) {
-  const dir = path.dirname(file);
+function saveState(state) {
+  const dir = path.dirname(STATE_FILE);
   fs.mkdirSync(dir, { recursive: true });
-  const tmpFile = `${file}.tmp-${process.pid}`;
-  fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), { mode: 0o600, flush: true });
-  fs.renameSync(tmpFile, file);
+  const tmpFile = `${STATE_FILE}.tmp-${process.pid}`;
+  fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), "utf8");
+  fs.renameSync(tmpFile, STATE_FILE);
 }
 
 async function fetchFolderLeads(pasta, expectedCount) {
-  const leads = new Map();
-  const pages = Math.ceil(expectedCount / LEADS_PER_PAGE);
-  for (let pagina = 1; pagina <= pages; pagina++) {
+  const leads = [];
+  const maxPages = expectedCount > 25 ? Math.min(4, Math.ceil(expectedCount / 25)) : 1;
+  for (let pagina = 1; pagina <= maxPages; pagina++) {
     const res = await callAutocerto("listLeads", { pasta, pagina });
-    requireApiSuccess(res, "listLeads");
+    if (!res.ok) return res;
     const pageRows = normalizeRows(res.data);
-    const previousSize = leads.size;
-    for (const lead of pageRows) leads.set(String(lead.id), lead);
-    if (pageRows.length < LEADS_PER_PAGE) break;
-    if (leads.size === previousSize) throw new Error(`Página repetida na fila ${pasta} (${pagina})`);
+    leads.push(...pageRows);
+    if (pageRows.length < 25) break;
   }
-  return [...leads.values()];
+  return { ok: true, data: leads };
 }
 
-function requireApiSuccess(result, operation) {
-  if (result.ok) return;
-  const error = new Error(`${operation} falhou`);
-  error.apiClass = result.class || "api";
-  error.operation = operation;
-  throw error;
+function handleApiFailure(res) {
+  if (res.class === "auth" || res.class === "blocked") {
+    console.log(
+      JSON.stringify({
+        event: "auth_error",
+        at: new Date().toISOString(),
+        class: res.class,
+        reason: res.reason,
+        next: res.next,
+      })
+    );
+    process.exit(2);
+  }
+  consecutiveErrors += 1;
+  if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+    console.log(
+      JSON.stringify({
+        event: "api_error",
+        at: new Date().toISOString(),
+        consecutiveErrors,
+        res,
+      })
+    );
+    process.exit(1);
+  }
 }
 
 async function fetchStockSafe() {
@@ -215,130 +226,119 @@ function buildLeadSummary(lead) {
   };
 }
 
-function replyContext(entry) {
-  const estadoWhatsapp = entry.info?.estadoWhatsapp ?? null;
-  const interno = Boolean(entry.info?.interno);
-  return {
-    interno,
-    needsReply: !interno && hasUnansweredClientMessage(entry),
-    estadoWhatsapp,
-    whatsappClosed: String(estadoWhatsapp ?? "").trim().toLowerCase() === "fechada",
-  };
-}
-
 const SETTLE_MS = Number(process.env.WATCH_SETTLE_MS || 4_000);
 
 async function syncAndCategorizeTriggeredLeads(events, allPendingLeads) {
-  if (!ONCE_MODE && SETTLE_MS > 0) await wait(SETTLE_MS);
+  if (!ONCE_MODE && SETTLE_MS > 0) {
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  }
   const stockList = await fetchStockSafe();
 
   const idsToSync = new Set();
   for (const ev of events) {
     if (ev.lead?.id) idsToSync.add(Number(ev.lead.id));
   }
-  const triggeredIds = new Set(idsToSync);
   for (const p of allPendingLeads) {
     if (p.id) idsToSync.add(Number(p.id));
   }
 
-  const enrichmentByLead = new Map();
-  for (const leadId of idsToSync) {
-    const synced = await syncLeadToStore(leadId);
-    if (!synced.ok) {
-      if (triggeredIds.has(leadId)) requireApiSuccess(synced, "syncLeadToStore");
-      continue;
-    }
+  const enrichmentByLead = await withFileLock("lead-store", async () => {
+    const store = loadLeadStore();
+    const map = new Map();
 
-    let entry = synced.entry;
-    const info = entry.info || {};
-    let autoCategorize = null;
+    for (const leadId of idsToSync) {
+      let synced = await syncLeadToStore(leadId, { store, persist: false });
+      if (!synced.ok) continue;
 
-    const currentlyHasVehicle = Boolean(info.idVeiculo || info.veiculoLead);
-    if (!info.interno && !currentlyHasVehicle && stockList.length > 0) {
-      const clientTextsNewestFirst = (entry.items || [])
-        .filter((m) => m.Chave !== "teor" && !m.EhAgendamento && (m.Tipo === 4 || m.Tipo === 8))
-        .map((m) => m.Texto)
-        .reverse();
+      let entry = synced.entry;
+      const info = entry.info || {};
+      let autoCategorize = null;
 
-      const searchOrder = [
-        ...clientTextsNewestFirst,
-        info.teor,
-        info.teorAnexoTitulo,
-      ].filter(Boolean);
+      const currentlyHasVehicle = Boolean(info.idVeiculo || info.veiculoLead);
+      if (!currentlyHasVehicle && stockList.length > 0) {
+        const clientTextsNewestFirst = (entry.items || [])
+          .filter((m) => m.Chave !== "teor" && !m.EhAgendamento && (m.Tipo === 4 || m.Tipo === 8))
+          .map((m) => m.Texto)
+          .reverse();
 
-      let matchRes = { matched: null, candidates: [], reason: "no_text" };
-      for (const textPiece of searchOrder) {
-        matchRes = matchVehicleInStock([textPiece], stockList);
-        if (matchRes.matched || matchRes.candidates.length > 0) break;
-      }
-      if (!matchRes.matched && matchRes.candidates.length === 0 && searchOrder.length > 1) {
-        matchRes = matchVehicleInStock(searchOrder, stockList);
-      }
+        const searchOrder = [
+          ...clientTextsNewestFirst,
+          info.teor,
+          info.teorAnexoTitulo,
+        ].filter(Boolean);
 
-      if (matchRes.matched) {
-        const v = matchRes.matched;
-        if (DRY_CATEGORIZE) {
-          autoCategorize = {
-            applied: false,
-            dry: true,
-            reason: matchRes.reason,
-            vehicle: v,
-          };
-        } else {
-          try {
-            const writeRes = await callAutocerto(
-              "updateLeadVehicle",
-              { id: Number(leadId), idVeiculo: Number(v.id) },
-              { allowWrites: true }
-            );
-            autoCategorize = {
-              applied: Boolean(writeRes?.ok),
-              reason: matchRes.reason,
-              vehicle: v,
-              writeResponse: writeRes?.data || null,
-            };
-            if (writeRes?.ok) {
-              const resynced = await syncLeadToStore(leadId);
-              if (resynced.ok) entry = resynced.entry;
-            }
-          } catch (err) {
+        let matchRes = { matched: null, candidates: [], reason: "no_text" };
+        for (const textPiece of searchOrder) {
+          matchRes = matchVehicleInStock([textPiece], stockList);
+          if (matchRes.matched || matchRes.candidates.length > 0) break;
+        }
+        if (!matchRes.matched && matchRes.candidates.length === 0 && searchOrder.length > 1) {
+          matchRes = matchVehicleInStock(searchOrder, stockList);
+        }
+
+        if (matchRes.matched) {
+          const v = matchRes.matched;
+          if (DRY_CATEGORIZE) {
             autoCategorize = {
               applied: false,
+              dry: true,
               reason: matchRes.reason,
               vehicle: v,
-              error: err?.message || String(err),
             };
+          } else {
+            try {
+              const writeRes = await callAutocerto(
+                "updateLeadVehicle",
+                { id: Number(leadId), idVeiculo: Number(v.id) },
+                { allowWrites: true }
+              );
+              autoCategorize = {
+                applied: Boolean(writeRes?.ok),
+                reason: matchRes.reason,
+                vehicle: v,
+                writeResponse: writeRes?.data || null,
+              };
+              if (writeRes?.ok) {
+                const resynced = await syncLeadToStore(leadId, { store, persist: false });
+                if (resynced.ok) entry = resynced.entry;
+              }
+            } catch (err) {
+              autoCategorize = {
+                applied: false,
+                reason: matchRes.reason,
+                vehicle: v,
+                error: err?.message || String(err),
+              };
+            }
           }
+        } else {
+          autoCategorize = {
+            applied: false,
+            reason: matchRes.reason,
+            candidates: matchRes.candidates.slice(0, 5),
+          };
         }
-      } else {
-        autoCategorize = {
-          applied: false,
-          reason: matchRes.reason,
-          candidates: matchRes.candidates.slice(0, 5),
-        };
       }
+
+      map.set(leadId, {
+        entry,
+        autoCategorize,
+      });
     }
 
-    enrichmentByLead.set(leadId, {
-      entry,
-      autoCategorize,
-    });
-  }
-
+    saveLeadStore(store);
+    return map;
+  });
 
   for (const ev of events) {
     const info = ev.lead?.id ? enrichmentByLead.get(Number(ev.lead.id)) : null;
     if (info) {
       const e = info.entry;
       ev.lastClientMessageId = e.lastClientMessageId;
-      Object.assign(ev, replyContext(e));
+      ev.needsReply = hasUnansweredClientMessage(e);
       ev.totalConversationItems = e.items.length;
-      if (COMPACT_MODE) {
-        ev.recentMessages = e.items.slice(-5);
-      } else {
-        ev.lastMessage = e.items.at(-1) ?? null;
-        ev.fullConversation = e.items;
-      }
+      ev.lastMessage = e.items.length > 0 ? e.items[e.items.length - 1] : null;
+      ev.fullConversation = e.items;
       ev.details = e.info;
       ev.autoCategorize = info.autoCategorize;
       if (e.info.idVeiculo) {
@@ -360,22 +360,24 @@ async function syncAndCategorizeTriggeredLeads(events, allPendingLeads) {
     const info = enrichmentByLead.get(Number(p.id));
     if (info) {
       p.lastClientMessageId = info.entry.lastClientMessageId;
-      Object.assign(p, replyContext(info.entry));
+      p.needsReply = hasUnansweredClientMessage(info.entry);
       p.totalConversationItems = info.entry.items.length;
+      p.estadoWhatsapp = info.entry.info.estadoWhatsapp;
     }
   }
 
   return enrichmentByLead;
 }
 
-async function scanFolders(prevState, { seedOnly = false } = {}) {
+async function runPoll({ seedOnly = false } = {}) {
+  const prevState = loadState();
   const countersRes = await callAutocerto("leadCounters");
-  requireApiSuccess(countersRes, "leadCounters");
-
-  const pastas = countersRes.data?.pastas;
-  if (!pastas || typeof pastas !== "object" || Array.isArray(pastas)) {
-    throw new Error("Contadores das filas ausentes na resposta da API");
+  if (!countersRes.ok) {
+    handleApiFailure(countersRes);
+    return { triggered: false };
   }
+
+  const pastas = countersRes.data?.pastas || {};
   const nextState = {
     updatedAt: new Date().toISOString(),
     folders: {},
@@ -394,13 +396,17 @@ async function scanFolders(prevState, { seedOnly = false } = {}) {
       continue;
     }
 
-    const leads = await fetchFolderLeads(pasta, count);
+    const listRes = await fetchFolderLeads(pasta, count);
+    if (!listRes.ok) {
+      handleApiFailure(listRes);
+      return { triggered: false };
+    }
     if (pasta === "pend") {
-      allPendingLeads = leads.map(buildLeadSummary);
+      allPendingLeads = listRes.data.map(buildLeadSummary);
     }
 
     const currentFolder = {};
-    for (const lead of leads) {
+    for (const lead of listRes.data) {
       const idStr = String(lead.id);
       const fp = leadFingerprint(lead);
       currentFolder[idStr] = {
@@ -450,14 +456,10 @@ async function scanFolders(prevState, { seedOnly = false } = {}) {
     }
   }
 
-  return { nextState, events, allPendingLeads, pastas, chegaramHoje: countersRes.data.chegaramHoje ?? null };
-}
-
-async function runPoll({ seedOnly = false } = {}) {
-  const { nextState, events, allPendingLeads, pastas, chegaramHoje } = await scanFolders(loadState(), { seedOnly });
+  consecutiveErrors = 0;
+  saveState(nextState);
 
   if (seedOnly) {
-    saveState(nextState);
     console.log(
       JSON.stringify({
         event: "seeded",
@@ -473,6 +475,7 @@ async function runPoll({ seedOnly = false } = {}) {
     const enrichmentByLead = await syncAndCategorizeTriggeredLeads(events, allPendingLeads);
 
     // Refresh saved fingerprints if autoCategorize updated DataUltimoAndamento on the server
+    let stateMutated = false;
     for (const folderMap of Object.values(nextState.folders)) {
       for (const [idStr, saved] of Object.entries(folderMap)) {
         const info = enrichmentByLead.get(Number(idStr));
@@ -486,194 +489,35 @@ async function runPoll({ seedOnly = false } = {}) {
             dataAgendamento: d.dataAgendamento,
             responsavel: d.responsavel,
           });
+          stateMutated = true;
         }
       }
     }
-    await emitActivity({ at: nextState.updatedAt, events, allPendingLeads, pastas, chegaramHoje });
-    saveState(nextState);
+    if (stateMutated) {
+      saveState(nextState);
+    }
+
+    console.log(
+      JSON.stringify({
+        event: "activity_detected",
+        at: nextState.updatedAt,
+        storeMdPath: STORE_MD_PATH,
+        storeJsonPath: STORE_JSON_PATH,
+        events,
+        allPendingLeads,
+        pastas,
+        chegaramHoje: countersRes.data?.chegaramHoje || null,
+      })
+    );
     return { triggered: true };
   }
 
-  saveState(nextState);
   return { triggered: false, pastas };
-}
-
-function emitActivity(payload) {
-  const line = JSON.stringify({ event: "activity_detected", storeMdPath: STORE_MD_PATH, storeJsonPath: STORE_JSON_PATH, ...payload });
-  return new Promise((resolve, reject) => {
-    process.stdout.write(`${line}\n`, (error) => error ? reject(error) : resolve());
-  });
-}
-
-function readServiceState() {
-  let content;
-  try {
-    content = fs.readFileSync(SERVICE_STATE_FILE, "utf8");
-  } catch (err) {
-    if (err.code !== "ENOENT") throw err;
-    return { snapshot: { folders: {}, counters: {} }, queue: [], allPendingLeads: [] };
-  }
-  const state = JSON.parse(content);
-  if (!state.snapshot?.folders || !state.snapshot?.counters || !Array.isArray(state.queue) || !Array.isArray(state.allPendingLeads)) {
-    throw new Error("Estado da fila do watcher inválido");
-  }
-  return state;
-}
-
-function updateServiceState(update) {
-  return withFileLock("watch-service-state", () => {
-    const state = readServiceState();
-    const outcome = update(state);
-    if (outcome !== undefined) saveState(state, SERVICE_STATE_FILE);
-    return outcome;
-  });
-}
-
-function describeError(error) {
-  const kind = error.apiClass || "watcher";
-  return {
-    event: kind === "auth" || kind === "blocked" ? "auth_error" : "watcher_error",
-    at: new Date().toISOString(),
-    class: kind,
-    operation: error.operation || null,
-    ...(error.code ? { code: error.code } : {}),
-  };
-}
-
-async function pollService() {
-  do {
-    try {
-      const { nextState, events, allPendingLeads, pastas, chegaramHoje } = await scanFolders(readServiceState().snapshot);
-      const outcome = await updateServiceState((state) => {
-        const recovered = Boolean(state.lastError);
-        Object.assign(state, { snapshot: nextState, allPendingLeads, pastas, chegaramHoje, lastError: null });
-        if (!events.length) return { recovered };
-        const batch = { id: randomUUID(), at: nextState.updatedAt, events };
-        state.queue.push(batch);
-        return { id: batch.id, count: events.length, recovered };
-      });
-      if (outcome.recovered) console.log(JSON.stringify({ event: "watcher_recovered", at: nextState.updatedAt }));
-      if (outcome.id) {
-        console.log(JSON.stringify({ event: "activity_queued", batchId: outcome.id, count: outcome.count }));
-      }
-    } catch (error) {
-      const details = describeError(error);
-      const changed = await updateServiceState((state) => {
-        const previous = state.lastError;
-        state.lastError = details;
-        return previous?.class !== details.class || previous?.operation !== details.operation;
-      });
-      if (changed || ONCE_MODE) console.error(JSON.stringify(details));
-      if (ONCE_MODE) {
-        process.exitCode = details.event === "auth_error" ? 2 : 1;
-        return;
-      }
-    }
-    if (!ONCE_MODE) await wait(INTERVAL_MS);
-  } while (!ONCE_MODE);
-}
-
-function completeBatch(action, id, token) {
-  if (!id || !token) throw new Error(`Uso: ${action} <batchId> <claimToken>`);
-  return updateServiceState((state) => {
-    if (action === "--ack" && state.lastAck?.id === id && state.lastAck?.token === token) return true;
-    const batch = state.queue[0];
-    if (batch?.id !== id || batch.claim?.token !== token) throw new Error("Lote ou token de processamento inválido");
-    if (action === "--release") {
-      delete batch.claim;
-    } else {
-      state.queue.shift();
-      state.lastAck = { id, token };
-    }
-    return true;
-  });
-}
-
-async function nextBatch(waitForActivity) {
-  while (true) {
-    const delivery = await updateServiceState((state) => {
-      const batch = state.queue[0];
-      if (!batch || batch.claim?.until > Date.now()) return undefined;
-      batch.claim = { token: randomUUID(), until: Date.now() + CLAIM_TTL_MS };
-      return { batch, allPendingLeads: state.allPendingLeads, pastas: state.pastas, chegaramHoje: state.chegaramHoje };
-    });
-    if (delivery) {
-      const { batch, allPendingLeads, pastas, chegaramHoje } = delivery;
-      try {
-        if (!REPLY_ONLY_MODE || batch.events.some((event) => event.lead?.id)) {
-          await syncAndCategorizeTriggeredLeads(batch.events, allPendingLeads);
-        }
-        const events = REPLY_ONLY_MODE ? batch.events.filter((event) => event.needsReply) : batch.events;
-        if (events.length === 0) {
-          await completeBatch("--ack", batch.id, batch.claim.token);
-          continue;
-        }
-        await emitActivity({
-          batchId: batch.id,
-          claimToken: batch.claim.token,
-          claimUntil: new Date(batch.claim.until).toISOString(),
-          at: batch.at,
-          events,
-          allPendingLeads: REPLY_ONLY_MODE ? allPendingLeads.filter((lead) => lead.needsReply) : allPendingLeads,
-          pastas,
-          chegaramHoje,
-        });
-      } catch (error) {
-        await updateServiceState((state) => {
-          const current = state.queue[0];
-          if (current?.id !== batch.id || current.claim?.token !== batch.claim.token) return undefined;
-          delete current.claim;
-          return true;
-        });
-        throw error;
-      }
-      return;
-    }
-    if (!waitForActivity) {
-      console.log(JSON.stringify({ event: "no_activity" }));
-      return;
-    }
-    await wait(2_000);
-  }
-}
-
-function serviceStatus() {
-  const state = readServiceState();
-  const store = loadLeadStore();
-  let waitingForReply = 0;
-  let awaitingSync = 0;
-  let oldestWaitingAt = Infinity;
-  for (const lead of state.allPendingLeads) {
-    const entry = store.leads[lead.id];
-    if (!entry || entry.info?.dataUltimoAndamento !== lead.dataUltimoAndamento) {
-      awaitingSync++;
-      continue;
-    }
-    if (replyContext(entry).needsReply) {
-      waitingForReply++;
-      const at = Date.parse(entry.lastClientMessageAt || entry.info?.dataLead);
-      if (Number.isFinite(at)) oldestWaitingAt = Math.min(oldestWaitingAt, at);
-    }
-  }
-  const lastSuccessfulPollAt = state.snapshot.updatedAt ?? null;
-  return {
-    event: "watcher_status",
-    lastSuccessfulPollAt,
-    stale: !lastSuccessfulPollAt || Date.now() - Date.parse(lastSuccessfulPollAt) > 2 * INTERVAL_MS,
-    lastError: state.lastError ?? null,
-    pendingLeads: state.allPendingLeads.length,
-    waitingForReply,
-    awaitingSync,
-    oldestWaitingMinutes: Number.isFinite(oldestWaitingAt) ? Math.max(0, Math.floor((Date.now() - oldestWaitingAt) / 60_000)) : null,
-    queuedBatches: state.queue.length,
-    oldestQueuedAt: state.queue[0]?.at ?? null,
-  };
 }
 
 async function checkOnce() {
   try {
     const outcome = await runPoll({ seedOnly: SEED_MODE });
-    consecutiveErrors = 0;
     if (SEED_MODE || outcome.triggered) {
       process.exit(0);
     }
@@ -689,12 +533,6 @@ async function checkOnce() {
     }
   } catch (err) {
     consecutiveErrors += 1;
-    const details = describeError(err);
-    if (details.event === "auth_error") {
-      console.log(JSON.stringify(details));
-      process.exitCode = 2;
-      return;
-    }
     if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
       console.log(
         JSON.stringify({
@@ -704,8 +542,7 @@ async function checkOnce() {
           message: err?.message || String(err),
         })
       );
-      process.exitCode = 1;
-      return;
+      process.exit(1);
     }
     if (SEED_MODE || ONCE_MODE) {
       console.log(
@@ -715,8 +552,7 @@ async function checkOnce() {
           message: err?.message || String(err),
         })
       );
-      process.exitCode = 1;
-      return;
+      process.exit(1);
     }
   }
 
@@ -724,25 +560,38 @@ async function checkOnce() {
 }
 
 function acquireWatcherPidLock() {
+  if (SEED_MODE || ONCE_MODE) return;
   fs.mkdirSync(path.dirname(PID_FILE), { recursive: true });
-  let existingPid;
   try {
-    existingPid = Number(fs.readFileSync(PID_FILE, "utf8").trim());
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  if (Number.isInteger(existingPid) && existingPid > 0 && existingPid !== process.pid) {
-    let running = true;
-    try {
-      process.kill(existingPid, 0);
-    } catch (error) {
-      if (error.code !== "ESRCH" && error.code !== "EPERM") throw error;
-      running = error.code === "EPERM";
+    const existingPid = Number(fs.readFileSync(PID_FILE, "utf8").trim());
+    if (existingPid && existingPid !== process.pid) {
+      try {
+        process.kill(existingPid, 0);
+        console.log(
+          JSON.stringify({
+            event: "watcher_already_running",
+            at: new Date().toISOString(),
+            existingPid,
+            pidFile: PID_FILE,
+          })
+        );
+        process.exit(0);
+      } catch (err) {
+        if (err?.code === "EPERM") {
+          console.log(
+            JSON.stringify({
+              event: "watcher_already_running",
+              at: new Date().toISOString(),
+              existingPid,
+              pidFile: PID_FILE,
+            })
+          );
+          process.exit(0);
+        }
+      }
     }
-    if (running) {
-      console.log(JSON.stringify({ event: "watcher_already_running", existingPid, pidFile: PID_FILE }));
-      return false;
-    }
+  } catch {
+    // no previous pid file
   }
   fs.writeFileSync(PID_FILE, String(process.pid), "utf8");
   const cleanup = () => {
@@ -762,38 +611,7 @@ function acquireWatcherPidLock() {
     cleanup();
     process.exit(0);
   });
-  return true;
 }
 
-async function main() {
-  const [, id, token] = process.argv.slice(2);
-  if (command === "--status") {
-    console.log(JSON.stringify(serviceStatus()));
-    return;
-  }
-  if (command === "--ack" || command === "--release") {
-    await completeBatch(command, id, token);
-    console.log(JSON.stringify({ event: command === "--ack" ? "activity_acknowledged" : "activity_released", batchId: id }));
-    return;
-  }
-  if (command === "--next" || command === "--wait-next" || REPLY_ONLY_MODE) {
-    await nextBatch(command !== "--next" && !ONCE_MODE);
-    return;
-  }
-  if (!Number.isFinite(INTERVAL_MS) || INTERVAL_MS <= 0 || !Number.isFinite(CLAIM_TTL_MS) || CLAIM_TTL_MS <= 0) {
-    throw new Error("WATCH_INTERVAL_MS e WATCH_CLAIM_TTL_MS devem ser positivos");
-  }
-  if (SERVICE_MODE && SEED_MODE) throw new Error("Use --service ou --seed separadamente");
-  if (!SEED_MODE && (!ONCE_MODE || SERVICE_MODE)) {
-    const acquired = await withFileLock("watcher-start", acquireWatcherPidLock);
-    if (!acquired) return;
-  }
-  if (SERVICE_MODE) await pollService();
-  else await checkOnce();
-}
-
-main().catch((error) => {
-  const details = describeError(error);
-  console.error(JSON.stringify({ ...details, message: error.message }));
-  process.exitCode = details.event === "auth_error" ? 2 : 1;
-});
+acquireWatcherPidLock();
+checkOnce();

@@ -1052,45 +1052,39 @@
       "learnedLoggedIn": true
     },
     {
-      "name": "finalizeLead",
-      "description": "ESCRITA: Finaliza um lead no AutoCerto (POST /Lead/Finalizar) com situação de finalização e motivo obrigatório.",
+      "name": "getVehiclePhotos",
+      "description": "Lista todas as fotos de um veículo do estoque para envio em conversa de lead (GET /Lead/FotosDoVeiculo?id={IdLead}&idVeiculo={IdVeiculo}).",
       "request": {
-        "method": "POST",
-        "url": "https://sistema.autocerto.com/Lead/Finalizar",
+        "method": "GET",
+        "url": "https://sistema.autocerto.com/Lead/FotosDoVeiculo?id=0&idVeiculo=0",
         "headers": {
           "accept": "application/json, text/javascript, */*; q=0.01",
           "accept-language": "pt-BR,pt;q=0.9",
-          "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
           "x-requested-with": "XMLHttpRequest",
-          "__requestverificationtoken": "",
           "user-agent": "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-        },
-        "body": "id=0&situacao=10&motivo="
+        }
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "situacao", "at": ["form:situacao"] },
-        { "param": "motivo", "at": ["form:motivo"] }
+        { "param": "id", "at": ["query:id"] },
+        { "param": "idVeiculo", "at": ["query:idVeiculo"] }
       ],
       "volatile": [],
       "trigger": {
-        "url": "https://sistema.autocerto.com/Lead/Lista",
+        "url": "https://sistema.autocerto.com/Lead/Conversas?idlead={id}",
         "companions": []
       },
       "match": {
-        "method": "POST",
-        "path": "/Lead/Finalizar"
+        "method": "GET",
+        "path": "/Lead/FotosDoVeiculo"
       },
       "response": {
         "format": "json"
       },
       "params": [
         { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "situacao", "type": "number", "required": true, "min": 1, "description": "ID da situação de finalização (/Lead/ObterSubStatus?finalizado=true)" },
-        { "name": "motivo", "type": "string", "required": true, "description": "Motivo obrigatório da finalização" }
+        { "name": "idVeiculo", "type": "number", "required": true, "min": 1, "description": "IdVeiculo do veículo no estoque" }
       ],
-      "readOnly": false,
+      "readOnly": true,
       "minTier": 1,
       "learnedLoggedIn": true
     }
