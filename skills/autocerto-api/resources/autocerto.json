@@ -21,13 +21,48 @@
         }
       },
       "slots": [
-        { "param": "page", "at": ["query:page"] },
-        { "param": "query", "at": ["query:BuscaRapida"] },
-        { "param": "placa", "at": ["query:Placa"] },
-        { "param": "anoDe", "at": ["query:AnoDe"] },
-        { "param": "anoAte", "at": ["query:AnoAte"] },
-        { "param": "precoDe", "at": ["query:PrecoDe"] },
-        { "param": "precoAte", "at": ["query:PrecoAte"] }
+        {
+          "param": "page",
+          "at": [
+            "query:page"
+          ]
+        },
+        {
+          "param": "query",
+          "at": [
+            "query:BuscaRapida"
+          ]
+        },
+        {
+          "param": "placa",
+          "at": [
+            "query:Placa"
+          ]
+        },
+        {
+          "param": "anoDe",
+          "at": [
+            "query:AnoDe"
+          ]
+        },
+        {
+          "param": "anoAte",
+          "at": [
+            "query:AnoAte"
+          ]
+        },
+        {
+          "param": "precoDe",
+          "at": [
+            "query:PrecoDe"
+          ]
+        },
+        {
+          "param": "precoAte",
+          "at": [
+            "query:PrecoAte"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -56,13 +91,56 @@
         "key": "id"
       },
       "params": [
-        { "name": "query", "type": "string", "required": false, "default": "", "description": "Busca rápida por marca, modelo ou placa (BuscaRapida)" },
-        { "name": "placa", "type": "string", "required": false, "default": "", "description": "Filtro exato/parcial de placa" },
-        { "name": "anoDe", "type": "string", "required": false, "default": "", "description": "Ano mínimo (ex.: 2020)" },
-        { "name": "anoAte", "type": "string", "required": false, "default": "", "description": "Ano máximo (ex.: 2024)" },
-        { "name": "precoDe", "type": "string", "required": false, "default": "", "description": "Preço mínimo" },
-        { "name": "precoAte", "type": "string", "required": false, "default": "", "description": "Preço máximo" },
-        { "name": "page", "type": "number", "required": false, "default": 1, "min": 1, "description": "Página (padrão 1)" }
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Busca rápida por marca, modelo ou placa (BuscaRapida)"
+        },
+        {
+          "name": "placa",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Filtro exato/parcial de placa"
+        },
+        {
+          "name": "anoDe",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Ano mínimo (ex.: 2020)"
+        },
+        {
+          "name": "anoAte",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Ano máximo (ex.: 2024)"
+        },
+        {
+          "name": "precoDe",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Preço mínimo"
+        },
+        {
+          "name": "precoAte",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Preço máximo"
+        },
+        {
+          "name": "page",
+          "type": "number",
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "description": "Página (padrão 1)"
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -96,9 +174,16 @@
             "slots": []
           },
           "path": "leads[0].IdLead",
-          "at": ["query:id"]
+          "at": [
+            "query:id"
+          ]
         },
-        { "param": "query", "at": ["query:busca"] }
+        {
+          "param": "query",
+          "at": [
+            "query:busca"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -128,7 +213,13 @@
         "key": "id"
       },
       "params": [
-        { "name": "query", "type": "string", "required": false, "default": "", "description": "Termo de busca (marca, modelo, versão ou placa). Vazio retorna todo o estoque." }
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Termo de busca (marca, modelo, versão ou placa). Vazio retorna todo o estoque."
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -158,7 +249,10 @@
       },
       "response": {
         "format": "json",
-        "pick": ["pastas", "chegaramHoje"]
+        "pick": [
+          "pastas",
+          "chegaramHoje"
+        ]
       },
       "params": [],
       "readOnly": true,
@@ -179,9 +273,24 @@
         }
       },
       "slots": [
-        { "param": "pasta", "at": ["query:pasta"] },
-        { "param": "pagina", "at": ["query:pagina"] },
-        { "param": "busca", "at": ["query:busca"] }
+        {
+          "param": "pasta",
+          "at": [
+            "query:pasta"
+          ]
+        },
+        {
+          "param": "pagina",
+          "at": [
+            "query:pagina"
+          ]
+        },
+        {
+          "param": "busca",
+          "at": [
+            "query:busca"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -220,18 +329,74 @@
           "type": "string",
           "required": false,
           "default": "pend",
-          "enum": ["pend", "pri", "semv", "semapoio", "and", "atr", "ag", "agatr", "aghoje", "agfut", "aprov", "todos"],
+          "enum": [
+            "pend",
+            "pri",
+            "semv",
+            "semapoio",
+            "and",
+            "atr",
+            "ag",
+            "agatr",
+            "aghoje",
+            "agfut",
+            "aprov",
+            "todos"
+          ],
           "description": "Pasta de leads (padrão: pend)"
         },
-        { "name": "busca", "type": "string", "required": false, "default": "", "description": "Texto para filtrar leads" },
-        { "name": "pagina", "type": "number", "required": false, "default": 1, "min": 1, "description": "Página (25 por página)" }
+        {
+          "name": "busca",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Texto para filtrar leads"
+        },
+        {
+          "name": "pagina",
+          "type": "number",
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "description": "Página (25 por página)"
+        }
       ],
       "links": [
-        { "from": "id", "to": { "op": "getLeadConversation", "arg": "id" } },
-        { "from": "id", "to": { "op": "getLeadHistory", "arg": "id" } },
-        { "from": "id", "to": { "op": "scheduleLead", "arg": "id" } },
-        { "from": "id", "to": { "op": "replyLead", "arg": "id" } },
-        { "from": "id", "to": { "op": "commentLead", "arg": "id" } }
+        {
+          "from": "id",
+          "to": {
+            "op": "getLeadConversation",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "getLeadHistory",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "scheduleLead",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "replyLead",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "commentLead",
+            "arg": "id"
+          }
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -251,12 +416,42 @@
         }
       },
       "slots": [
-        { "param": "pagina", "at": ["query:pagina"] },
-        { "param": "nome", "at": ["query:nome"] },
-        { "param": "telefone", "at": ["query:telefone"] },
-        { "param": "veiculo", "at": ["query:veiculo"] },
-        { "param": "dataInicial", "at": ["query:dataInicial"] },
-        { "param": "dataFinal", "at": ["query:dataFinal"] }
+        {
+          "param": "pagina",
+          "at": [
+            "query:pagina"
+          ]
+        },
+        {
+          "param": "nome",
+          "at": [
+            "query:nome"
+          ]
+        },
+        {
+          "param": "telefone",
+          "at": [
+            "query:telefone"
+          ]
+        },
+        {
+          "param": "veiculo",
+          "at": [
+            "query:veiculo"
+          ]
+        },
+        {
+          "param": "dataInicial",
+          "at": [
+            "query:dataInicial"
+          ]
+        },
+        {
+          "param": "dataFinal",
+          "at": [
+            "query:dataFinal"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -291,19 +486,86 @@
         "key": "id"
       },
       "params": [
-        { "name": "nome", "type": "string", "required": false, "default": "", "description": "Nome do cliente" },
-        { "name": "telefone", "type": "string", "required": false, "default": "", "description": "Telefone do cliente" },
-        { "name": "veiculo", "type": "string", "required": false, "default": "", "description": "Veículo de interesse" },
-        { "name": "dataInicial", "type": "string", "required": false, "default": "", "description": "Data inicial (YYYY-MM-DD)" },
-        { "name": "dataFinal", "type": "string", "required": false, "default": "", "description": "Data final (YYYY-MM-DD)" },
-        { "name": "pagina", "type": "number", "required": false, "default": 1, "min": 1, "description": "Página (25 por página)" }
+        {
+          "name": "nome",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Nome do cliente"
+        },
+        {
+          "name": "telefone",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Telefone do cliente"
+        },
+        {
+          "name": "veiculo",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Veículo de interesse"
+        },
+        {
+          "name": "dataInicial",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Data inicial (YYYY-MM-DD)"
+        },
+        {
+          "name": "dataFinal",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Data final (YYYY-MM-DD)"
+        },
+        {
+          "name": "pagina",
+          "type": "number",
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "description": "Página (25 por página)"
+        }
       ],
       "links": [
-        { "from": "id", "to": { "op": "getLeadConversation", "arg": "id" } },
-        { "from": "id", "to": { "op": "getLeadHistory", "arg": "id" } },
-        { "from": "id", "to": { "op": "scheduleLead", "arg": "id" } },
-        { "from": "id", "to": { "op": "replyLead", "arg": "id" } },
-        { "from": "id", "to": { "op": "commentLead", "arg": "id" } }
+        {
+          "from": "id",
+          "to": {
+            "op": "getLeadConversation",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "getLeadHistory",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "scheduleLead",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "replyLead",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "commentLead",
+            "arg": "id"
+          }
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -323,8 +585,18 @@
         }
       },
       "slots": [
-        { "param": "id", "at": ["query:id"] },
-        { "param": "antes", "at": ["query:antes"] }
+        {
+          "param": "id",
+          "at": [
+            "query:id"
+          ]
+        },
+        {
+          "param": "antes",
+          "at": [
+            "query:antes"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -339,8 +611,19 @@
         "extract": "conversa"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "description": "IdLead do lead" },
-        { "name": "antes", "type": "string", "required": false, "default": "", "description": "Cursor para carregar mensagens anteriores (quando TemAnteriores=true)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "antes",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Cursor para carregar mensagens anteriores (quando TemAnteriores=true)"
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -360,8 +643,18 @@
         }
       },
       "slots": [
-        { "param": "id", "at": ["query:id"] },
-        { "param": "depois", "at": ["query:depois"] }
+        {
+          "param": "id",
+          "at": [
+            "query:id"
+          ]
+        },
+        {
+          "param": "depois",
+          "at": [
+            "query:depois"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -376,8 +669,18 @@
         "extract": "conversa"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "description": "IdLead do lead" },
-        { "name": "depois", "type": "string", "required": true, "description": "Cursor no formato '<IdItem>-0' (ex.: 356141265-0)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "depois",
+          "type": "string",
+          "required": true,
+          "description": "Cursor no formato '<IdItem>-0' (ex.: 356141265-0)"
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -397,7 +700,12 @@
         }
       },
       "slots": [
-        { "param": "id", "at": ["path:2"] }
+        {
+          "param": "id",
+          "at": [
+            "path:2"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -412,7 +720,13 @@
         "extract": "lead"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -432,7 +746,12 @@
         }
       },
       "slots": [
-        { "param": "id", "at": ["query:id"] }
+        {
+          "param": "id",
+          "at": [
+            "query:id"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -448,7 +767,12 @@
         "key": "id"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "description": "IdLead do lead" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "description": "IdLead do lead"
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -468,7 +792,12 @@
         }
       },
       "slots": [
-        { "param": "pagina", "at": ["query:pagina"] }
+        {
+          "param": "pagina",
+          "at": [
+            "query:pagina"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -484,14 +813,51 @@
         "key": "id"
       },
       "params": [
-        { "name": "pagina", "type": "number", "required": false, "default": 1, "min": 1, "description": "Página (25 por página)" }
+        {
+          "name": "pagina",
+          "type": "number",
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "description": "Página (25 por página)"
+        }
       ],
       "links": [
-        { "from": "idLead", "to": { "op": "getLeadConversation", "arg": "id" } },
-        { "from": "idLead", "to": { "op": "getLeadHistory", "arg": "id" } },
-        { "from": "id", "to": { "op": "confirmAppointment", "arg": "idAgendamento" } },
-        { "from": "id", "to": { "op": "rescheduleAppointmentTime", "arg": "idAgendamento" } },
-        { "from": "id", "to": { "op": "completeAppointment", "arg": "idAgendamento" } }
+        {
+          "from": "idLead",
+          "to": {
+            "op": "getLeadConversation",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "idLead",
+          "to": {
+            "op": "getLeadHistory",
+            "arg": "id"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "confirmAppointment",
+            "arg": "idAgendamento"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "rescheduleAppointmentTime",
+            "arg": "idAgendamento"
+          }
+        },
+        {
+          "from": "id",
+          "to": {
+            "op": "completeAppointment",
+            "arg": "idAgendamento"
+          }
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -546,7 +912,12 @@
         }
       },
       "slots": [
-        { "param": "id", "at": ["query:id"] }
+        {
+          "param": "id",
+          "at": [
+            "query:id"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -568,7 +939,13 @@
         "key": "id"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        }
       ],
       "readOnly": true,
       "minTier": 1,
@@ -591,9 +968,24 @@
         "body": "id=0&canal=1&modelo=0"
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "modelo", "at": ["form:modelo"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "modelo",
+          "at": [
+            "form:modelo"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -608,8 +1000,20 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "modelo", "type": "number", "required": true, "min": 1, "description": "ID do modelo aprovado do WhatsApp (consulte listWhatsappTemplates)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "modelo",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "ID do modelo aprovado do WhatsApp (consulte listWhatsappTemplates)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -632,14 +1036,54 @@
         "body": "id=0&tipo=1&dia=01%2F01%2F2026&hora=10%3A00&responsavel=1&observacao=&situacao="
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "tipo", "at": ["form:tipo"] },
-        { "param": "dia", "at": ["form:dia"] },
-        { "param": "hora", "at": ["form:hora"] },
-        { "param": "responsavel", "at": ["form:responsavel"] },
-        { "param": "observacao", "at": ["form:observacao"] },
-        { "param": "situacao", "at": ["form:situacao"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "tipo",
+          "at": [
+            "form:tipo"
+          ]
+        },
+        {
+          "param": "dia",
+          "at": [
+            "form:dia"
+          ]
+        },
+        {
+          "param": "hora",
+          "at": [
+            "form:hora"
+          ]
+        },
+        {
+          "param": "responsavel",
+          "at": [
+            "form:responsavel"
+          ]
+        },
+        {
+          "param": "observacao",
+          "at": [
+            "form:observacao"
+          ]
+        },
+        {
+          "param": "situacao",
+          "at": [
+            "form:situacao"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -654,13 +1098,61 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "tipo", "type": "number", "required": false, "default": 1, "min": 1, "max": 2, "description": "Tipo do agendamento: 1 = Visita, 2 = Ligação (padrão: 1)" },
-        { "name": "dia", "type": "string", "required": true, "pattern": "\\d{2}/\\d{2}/\\d{4}", "hint": "data no formato dd/mm/aaaa (ex.: 25/11/2026)", "description": "Data do agendamento no formato dd/mm/aaaa" },
-        { "name": "hora", "type": "string", "required": true, "pattern": "([01]\\d|2[0-3]):[0-5]\\d", "hint": "horário no formato HH:MM (ex.: 14:30)", "description": "Horário no formato HH:MM" },
-        { "name": "responsavel", "type": "number", "required": false, "default": 1, "min": 1, "max": 2, "description": "Responsável: 1 = Eu (usuário logado), 2 = Vendedor do lead (padrão: 1)" },
-        { "name": "observacao", "type": "string", "required": false, "default": "", "description": "Observação opcional (até 1500 caracteres)" },
-        { "name": "situacao", "type": "string", "required": false, "default": "", "description": "ID opcional da situação/substatus (use listLeadStatuses; vazio mantém a atual)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "tipo",
+          "type": "number",
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "max": 2,
+          "description": "Tipo do agendamento: 1 = Visita, 2 = Ligação (padrão: 1)"
+        },
+        {
+          "name": "dia",
+          "type": "string",
+          "required": true,
+          "pattern": "\\d{2}/\\d{2}/\\d{4}",
+          "hint": "data no formato dd/mm/aaaa (ex.: 25/11/2026)",
+          "description": "Data do agendamento no formato dd/mm/aaaa"
+        },
+        {
+          "name": "hora",
+          "type": "string",
+          "required": true,
+          "pattern": "([01]\\d|2[0-3]):[0-5]\\d",
+          "hint": "horário no formato HH:MM (ex.: 14:30)",
+          "description": "Horário no formato HH:MM"
+        },
+        {
+          "name": "responsavel",
+          "type": "number",
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "max": 2,
+          "description": "Responsável: 1 = Eu (usuário logado), 2 = Vendedor do lead (padrão: 1)"
+        },
+        {
+          "name": "observacao",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Observação opcional (até 1500 caracteres)"
+        },
+        {
+          "name": "situacao",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "ID opcional da situação/substatus (use listLeadStatuses; vazio mantém a atual)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -683,10 +1175,30 @@
         "body": "id=0&canal=1&texto="
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "canal", "at": ["form:canal"] },
-        { "param": "texto", "at": ["form:texto"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "canal",
+          "at": [
+            "form:canal"
+          ]
+        },
+        {
+          "param": "texto",
+          "at": [
+            "form:texto"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -701,9 +1213,28 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "texto", "type": "string", "required": true, "description": "Texto exato da mensagem a enviar ao cliente" },
-        { "name": "canal", "type": "number", "required": false, "default": 1, "min": 1, "max": 5, "description": "Canal: 1 = WhatsApp, 2 = Messenger, 3 = Direct (Instagram), 4 = E-mail, 5 = Chat OLX (padrão: 1)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "texto",
+          "type": "string",
+          "required": true,
+          "description": "Texto exato da mensagem a enviar ao cliente"
+        },
+        {
+          "name": "canal",
+          "type": "number",
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "max": 5,
+          "description": "Canal: 1 = WhatsApp, 2 = Messenger, 3 = Direct (Instagram), 4 = E-mail, 5 = Chat OLX (padrão: 1)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -726,10 +1257,30 @@
         "body": "id=0&texto=&situacao="
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "texto", "at": ["form:texto"] },
-        { "param": "situacao", "at": ["form:situacao"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "texto",
+          "at": [
+            "form:texto"
+          ]
+        },
+        {
+          "param": "situacao",
+          "at": [
+            "form:situacao"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -744,9 +1295,26 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "texto", "type": "string", "required": true, "description": "Texto da nota interna" },
-        { "name": "situacao", "type": "string", "required": false, "default": "", "description": "ID opcional da situação/substatus (use listLeadStatuses)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "texto",
+          "type": "string",
+          "required": true,
+          "description": "Texto da nota interna"
+        },
+        {
+          "name": "situacao",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "ID opcional da situação/substatus (use listLeadStatuses)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -769,9 +1337,24 @@
         "body": "id=0&temperatura=2"
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "temperatura", "at": ["form:temperatura"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "temperatura",
+          "at": [
+            "form:temperatura"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -786,8 +1369,21 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "temperatura", "type": "number", "required": true, "min": 1, "max": 3, "description": "1 = Frio, 2 = Morno, 3 = Quente" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "temperatura",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "max": 3,
+          "description": "1 = Frio, 2 = Morno, 3 = Quente"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -810,9 +1406,24 @@
         "body": "id=0&situacao=0"
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "situacao", "at": ["form:situacao"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "situacao",
+          "at": [
+            "form:situacao"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -827,8 +1438,20 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "situacao", "type": "number", "required": true, "min": 1, "description": "ID da situação (consulte listLeadStatuses)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "situacao",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "ID da situação (consulte listLeadStatuses)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -851,9 +1474,24 @@
         "body": "id=0&idVeiculo=0"
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "idVeiculo", "at": ["form:idVeiculo"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "idVeiculo",
+          "at": [
+            "form:idVeiculo"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -868,8 +1506,20 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "idVeiculo", "type": "number", "required": true, "min": 1, "description": "IdVeiculo do veículo no estoque (consulte searchStockJson)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "idVeiculo",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdVeiculo do veículo no estoque (consulte searchStockJson)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -892,10 +1542,30 @@
         "body": "id=0&descricao=&preco="
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "descricao", "at": ["form:descricao"] },
-        { "param": "preco", "at": ["form:preco"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "descricao",
+          "at": [
+            "form:descricao"
+          ]
+        },
+        {
+          "param": "preco",
+          "at": [
+            "form:preco"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -910,9 +1580,26 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "descricao", "type": "string", "required": true, "description": "Descrição do veículo (ex.: Honda Civic 2016)" },
-        { "name": "preco", "type": "string", "required": false, "default": "", "description": "Preço opcional (sem pontos de milhar)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "descricao",
+          "type": "string",
+          "required": true,
+          "description": "Descrição do veículo (ex.: Honda Civic 2016)"
+        },
+        {
+          "name": "preco",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Preço opcional (sem pontos de milhar)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -935,14 +1622,54 @@
         "body": "id=0&idAgendamento=0&como=&observacao=&dia=&hora=&situacao="
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "id", "at": ["form:id"] },
-        { "param": "idAgendamento", "at": ["form:idAgendamento"] },
-        { "param": "como", "at": ["form:como"] },
-        { "param": "observacao", "at": ["form:observacao"] },
-        { "param": "dia", "at": ["form:dia"] },
-        { "param": "hora", "at": ["form:hora"] },
-        { "param": "situacao", "at": ["form:situacao"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "idAgendamento",
+          "at": [
+            "form:idAgendamento"
+          ]
+        },
+        {
+          "param": "como",
+          "at": [
+            "form:como"
+          ]
+        },
+        {
+          "param": "observacao",
+          "at": [
+            "form:observacao"
+          ]
+        },
+        {
+          "param": "dia",
+          "at": [
+            "form:dia"
+          ]
+        },
+        {
+          "param": "hora",
+          "at": [
+            "form:hora"
+          ]
+        },
+        {
+          "param": "situacao",
+          "at": [
+            "form:situacao"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -957,13 +1684,65 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "idAgendamento", "type": "number", "required": true, "min": 1, "description": "ID do agendamento (de listAgenda)" },
-        { "name": "observacao", "type": "string", "required": true, "description": "Observação sobre o resultado do contato/visita" },
-        { "name": "como", "type": "string", "required": false, "default": "", "enum": ["", "2", "3", "5", "6"], "description": "Para visitas: '3'=Realizada, '6'=Não compareceu, '2'=Cancelada, '5'=Reagendada (vazio para ligação)" },
-        { "name": "dia", "type": "string", "required": false, "default": "", "pattern": "|\\d{2}/\\d{2}/\\d{4}", "hint": "vazio ou data no formato dd/mm/aaaa", "description": "Novo dia dd/mm/aaaa (somente se como='5' Reagendada)" },
-        { "name": "hora", "type": "string", "required": false, "default": "", "pattern": "|([01]\\d|2[0-3]):[0-5]\\d", "hint": "vazio ou horário no formato HH:MM", "description": "Nova hora HH:MM (somente se como='5' Reagendada)" },
-        { "name": "situacao", "type": "string", "required": false, "default": "", "description": "ID opcional da próxima etapa/situação (quando como='3' Realizada)" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "idAgendamento",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "ID do agendamento (de listAgenda)"
+        },
+        {
+          "name": "observacao",
+          "type": "string",
+          "required": true,
+          "description": "Observação sobre o resultado do contato/visita"
+        },
+        {
+          "name": "como",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "enum": [
+            "",
+            "2",
+            "3",
+            "5",
+            "6"
+          ],
+          "description": "Para visitas: '3'=Realizada, '6'=Não compareceu, '2'=Cancelada, '5'=Reagendada (vazio para ligação)"
+        },
+        {
+          "name": "dia",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "pattern": "|\\d{2}/\\d{2}/\\d{4}",
+          "hint": "vazio ou data no formato dd/mm/aaaa",
+          "description": "Novo dia dd/mm/aaaa (somente se como='5' Reagendada)"
+        },
+        {
+          "name": "hora",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "pattern": "|([01]\\d|2[0-3]):[0-5]\\d",
+          "hint": "vazio ou horário no formato HH:MM",
+          "description": "Nova hora HH:MM (somente se como='5' Reagendada)"
+        },
+        {
+          "name": "situacao",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "ID opcional da próxima etapa/situação (quando como='3' Realizada)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -986,8 +1765,18 @@
         "body": "idAgendamento=0"
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "idAgendamento", "at": ["form:idAgendamento"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "idAgendamento",
+          "at": [
+            "form:idAgendamento"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -1002,7 +1791,13 @@
         "format": "json"
       },
       "params": [
-        { "name": "idAgendamento", "type": "number", "required": true, "min": 1, "description": "ID do agendamento (de listAgenda)" }
+        {
+          "name": "idAgendamento",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "ID do agendamento (de listAgenda)"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -1025,10 +1820,30 @@
         "body": "idAgendamento=0&hora=10%3A00&observacao="
       },
       "slots": [
-        { "ref": "session:requestVerificationToken", "at": ["header:__requestverificationtoken"] },
-        { "param": "idAgendamento", "at": ["form:idAgendamento"] },
-        { "param": "hora", "at": ["form:hora"] },
-        { "param": "observacao", "at": ["form:observacao"] }
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "idAgendamento",
+          "at": [
+            "form:idAgendamento"
+          ]
+        },
+        {
+          "param": "hora",
+          "at": [
+            "form:hora"
+          ]
+        },
+        {
+          "param": "observacao",
+          "at": [
+            "form:observacao"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -1043,9 +1858,28 @@
         "format": "json"
       },
       "params": [
-        { "name": "idAgendamento", "type": "number", "required": true, "min": 1, "description": "ID do agendamento (de listAgenda)" },
-        { "name": "hora", "type": "string", "required": true, "pattern": "([01]\\d|2[0-3]):[0-5]\\d", "hint": "horário no formato HH:MM (ex.: 15:00)", "description": "Novo horário no formato HH:MM" },
-        { "name": "observacao", "type": "string", "required": false, "default": "", "description": "Observação opcional" }
+        {
+          "name": "idAgendamento",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "ID do agendamento (de listAgenda)"
+        },
+        {
+          "name": "hora",
+          "type": "string",
+          "required": true,
+          "pattern": "([01]\\d|2[0-3]):[0-5]\\d",
+          "hint": "horário no formato HH:MM (ex.: 15:00)",
+          "description": "Novo horário no formato HH:MM"
+        },
+        {
+          "name": "observacao",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Observação opcional"
+        }
       ],
       "readOnly": false,
       "minTier": 1,
@@ -1065,8 +1899,18 @@
         }
       },
       "slots": [
-        { "param": "id", "at": ["query:id"] },
-        { "param": "idVeiculo", "at": ["query:idVeiculo"] }
+        {
+          "param": "id",
+          "at": [
+            "query:id"
+          ]
+        },
+        {
+          "param": "idVeiculo",
+          "at": [
+            "query:idVeiculo"
+          ]
+        }
       ],
       "volatile": [],
       "trigger": {
@@ -1081,10 +1925,118 @@
         "format": "json"
       },
       "params": [
-        { "name": "id", "type": "number", "required": true, "min": 1, "description": "IdLead do lead" },
-        { "name": "idVeiculo", "type": "number", "required": true, "min": 1, "description": "IdVeiculo do veículo no estoque" }
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "idVeiculo",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdVeiculo do veículo no estoque"
+        }
       ],
       "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": true
+    },
+    {
+      "name": "sendVehiclePhoto",
+      "description": "ESCRITA: Envia uma foto oficial de um veículo do estoque para o cliente no WhatsApp/canal (POST /Lead/Responder com canal, idVeiculo e fotos=IdFoto). Consulte os IDs válidos com getVehiclePhotos.",
+      "request": {
+        "method": "POST",
+        "url": "https://sistema.autocerto.com/Lead/Responder",
+        "headers": {
+          "accept": "application/json, text/javascript, */*; q=0.01",
+          "accept-language": "pt-BR,pt;q=0.9",
+          "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "x-requested-with": "XMLHttpRequest",
+          "__requestverificationtoken": "",
+          "user-agent": "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        },
+        "body": "id=0&canal=1&idVeiculo=0&fotos=0"
+      },
+      "slots": [
+        {
+          "ref": "session:requestVerificationToken",
+          "at": [
+            "header:__requestverificationtoken"
+          ]
+        },
+        {
+          "param": "id",
+          "at": [
+            "form:id"
+          ]
+        },
+        {
+          "param": "canal",
+          "at": [
+            "form:canal"
+          ]
+        },
+        {
+          "param": "idVeiculo",
+          "at": [
+            "form:idVeiculo"
+          ]
+        },
+        {
+          "param": "fotos",
+          "at": [
+            "form:fotos"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://sistema.autocerto.com/Lead/Conversas?idlead={id}",
+        "companions": []
+      },
+      "match": {
+        "method": "POST",
+        "path": "/Lead/Responder"
+      },
+      "response": {
+        "format": "json"
+      },
+      "params": [
+        {
+          "name": "id",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdLead do lead"
+        },
+        {
+          "name": "idVeiculo",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "IdVeiculo do veículo no estoque"
+        },
+        {
+          "name": "fotos",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "description": "ID da foto do veículo (obtido via getVehiclePhotos)"
+        },
+        {
+          "name": "canal",
+          "type": "number",
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "max": 5,
+          "description": "Canal: 1 = WhatsApp (padrão: 1)"
+        }
+      ],
+      "readOnly": false,
       "minTier": 1,
       "learnedLoggedIn": true
     }
