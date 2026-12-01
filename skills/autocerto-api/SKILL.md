@@ -144,10 +144,11 @@ Execute via MCP `call_write_operation` (when MCP runs with `--allow-writes`) or 
 | `completeAppointment` | `POST /Lead/ConcluirAgendamentoLead` | Complete visit/call appointment (optionally reschedule) | `id`, `idAgendamento`, `observacao`, `como?` (`3`=Realizada, `6`=Não compareceu, `2`=Cancelada, `5`=Reagendada, `""`=Ligação), `dia?`, `hora?`, `situacao?` |
 | `confirmAppointment` | `POST /Agenda/Confirmar` | Confirm scheduled appointment on agenda | `idAgendamento` |
 | `rescheduleAppointmentTime` | `POST /Agenda/AlterarHorario` | Change appointment time on the same day | `idAgendamento`, `hora` (`HH:MM`), `observacao?` |
+| `finalizeLead` | `POST /Lead/Finalizar` | Finalize/close a lead with required status and reason | `id`, `situacao`, `motivo` |
 
 ### Optional Local Automation Helpers (`scripts/`)
 
-- `scripts/lead-store.mjs`: Full-history conversation sync (`sync <id...>`) to `conversas-leads.md`/`conversas-leads.json` (using `AUTOCERTO_STORE_DIR` or `~/.api-anything/autocerto-store`) and guarded replies (`reply '{"id":...,"expectedLastClientMessageId":...,"texto":"..."}'`) with file locks and duplicate/race protection.
-- `scripts/watch-autocerto.mjs`: Folder watcher (`--seed`, `--once`, or continuous polling) that detects pending/updated leads, auto-categorizes unlinked stock vehicles when uniquely matched, and exits cleanly with full JSON context on activity.
+- `scripts/lead-store.mjs`: Incremental conversation sync (`sync <id...>`) to `conversas-leads.md`/`conversas-leads.json` (using `AUTOCERTO_STORE_DIR` / `AUTOCERTO_REPO_DIR` or `~/.api-anything/autocerto-store`) and guarded replies (`reply '{"id":...,"expectedLastClientMessageId":...,"texto":"..."}'`) with file locks, `Bem Vindo 2` first-contact template handling, and Meta `#131049` cooldown tracking.
+- `scripts/watch-autocerto.mjs`: Resilient folder watcher (`--service`, `--wait-reply`, `--wait-next`, `--next`, `--status`, `--ack`, `--release`, plus legacy `--seed`/`--once`) with persistent batch queue, auto-categorization of unlinked stock vehicles, and Antigravity shortcuts (`antigravity-autocerto.sh`, `AutoCerto-Monitor`, `AutoCerto-Atendimento`).
 
 For preparing and executing prioritized sales follow-ups by combining stock, leads, conversations, and agenda, read [references/followup-playbook.md](./references/followup-playbook.md).

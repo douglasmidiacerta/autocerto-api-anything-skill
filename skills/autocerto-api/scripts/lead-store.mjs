@@ -8,10 +8,11 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 
 export const OPENSSL_CONF_DEFAULT =
-  process.env.OPENSSL_CONF ||
-  (process.env.PREFIX ? path.join(process.env.PREFIX, "etc", "tls", "openssl.cnf") : "");
+  "/data/user/0/id.vern.antigravity/files/usr/etc/tls/openssl.cnf";
 export const STORE_DIR = path.resolve(
-  process.env.AUTOCERTO_STORE_DIR || path.join(os.homedir(), ".api-anything", "autocerto-store")
+  process.env.AUTOCERTO_STORE_DIR ||
+    process.env.AUTOCERTO_REPO_DIR ||
+    path.join(os.homedir(), ".api-anything", "autocerto-store")
 );
 export const REPO_DIR = STORE_DIR;
 export const STORE_JSON_PATH = path.join(STORE_DIR, "conversas-leads.json");
@@ -23,6 +24,8 @@ const LOCK_STALE_MS = 60_000;
 const LOCK_WAIT_TIMEOUT_MS = 20_000;
 const LOCK_POLL_MS = 100;
 const DEFAULT_FOLLOWUP_COOLDOWN_MS = 120_000;
+const FIRST_WHATSAPP_TEMPLATE = "Bem Vindo 2";
+const WHATSAPP_ENGAGEMENT_WAIT_MS = 24 * 60 * 60 * 1000;
 
 const STATUS_NAMES = {
   1: "Pendente",
@@ -87,15 +90,16 @@ export async function callAutocerto(op, opArgs = {}, { allowWrites = false } = {
     }
   }
   try {
-    const childEnv = { ...process.env };
-    if (OPENSSL_CONF_DEFAULT && fs.existsSync(OPENSSL_CONF_DEFAULT)) {
-      childEnv.OPENSSL_CONF = OPENSSL_CONF_DEFAULT;
-    }
     const { stdout } = await execFileAsync("api-anything", cliArgs, {
       encoding: "utf8",
       timeout: 30_000,
       maxBuffer: 10 * 1024 * 1024,
-      env: childEnv,
+      env: {
+        ...process.env,
+        ...(!process.env.OPENSSL_CONF && fs.existsSync(OPENSSL_CONF_DEFAULT)
+          ? { OPENSSL_CONF: OPENSSL_CONF_DEFAULT }
+          : {}),
+      },
     });
     return parseJsonOutput(stdout);
   } catch (err) {
@@ -204,11 +208,44 @@ function saveReplyJournal(journal) {
   atomicWrite(REPLY_JOURNAL_PATH, JSON.stringify(journal, null, 2));
 }
 
+function recordReplyJournal(id, record) {
+  return withFileLock("reply-journal", () => {
+    const journal = loadReplyJournal();
+    journal[id] = { ...journal[id], ...record };
+    saveReplyJournal(journal);
+  });
+}
+
 function normalizeReplyText(text) {
   return String(text || "")
     .trim()
     .replace(/\s+/g, " ")
     .toLowerCase();
+}
+
+function normalizeTemplateTitle(title) {
+  return normalizeReplyText(String(title ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/[-_]+/g, " "));
+}
+
+function isWhatsappEngagementLimit(details) {
+  return /\b131049\b|not delivered to maintain (?:a )?healthy ecosystem engagement/i.test(details ?? "");
+}
+
+function getWhatsappEngagementBlock(entry, record) {
+  const lastClientId = Number(entry.lastClientMessageId || 0);
+  const savedBlock = record?.whatsappEngagementBlock;
+  let retryAt = savedBlock?.lastClientMessageId === lastClientId
+    ? savedBlock.at + WHATSAPP_ENGAGEMENT_WAIT_MS
+    : 0;
+  for (const item of entry.items) {
+    if (item.EhAgendamento || isClientIncomingItem(item) || Number(item.Id) < lastClientId) continue;
+    const isSystemNote = normalizeReplyText(item.Autor) === "sistema";
+    if (!isWhatsappEngagementLimit(item.MotivoFalha) && !(isSystemNote && isWhatsappEngagementLimit(item.Texto))) continue;
+    const blockedAt = Date.parse(item.Data);
+    if (!Number.isFinite(blockedAt)) return { retryNotBefore: null };
+    retryAt = Math.max(retryAt, blockedAt + WHATSAPP_ENGAGEMENT_WAIT_MS);
+  }
+  return retryAt > Date.now() ? { retryNotBefore: new Date(retryAt).toISOString() } : null;
 }
 
 function isStoreOutgoingItem(item) {
@@ -284,7 +321,7 @@ export function renderStoreMarkdown(store) {
   });
 
   const lines = [
-    "# Conversas e Informações Completas dos Leads (AutoCerto)",
+    "# Conversas e Informações Completas dos Leads (`autocertoacerttcar`)",
     "",
     `> **Última sincronização:** \`${store.updatedAt || new Date().toISOString()}\` · **Leads arquivados:** \`${entries.length}\``,
     "> **Regra operacional:** Sempre sincronizar e ler **toda a conversa e os dados do lead** neste arquivo antes de responder, garantindo que nenhuma mensagem intermediária passe batido.",
@@ -456,14 +493,86 @@ export async function fetchAllConversationPages(leadId) {
   };
 }
 
-export async function syncLeadToStore(leadId, { store = null, persist = true } = {}) {
+function getMaxCursorIds(items) {
+  let maxMsgId = 0;
+  let maxAgId = 0;
+  for (const it of items || []) {
+    const idNum = Number(it.Id || 0);
+    if (it.EhAgendamento) {
+      if (idNum > maxAgId) maxAgId = idNum;
+    } else if (idNum > maxMsgId) {
+      maxMsgId = idNum;
+    }
+  }
+  return { maxMsgId, maxAgId };
+}
+
+export async function fetchIncrementalConversation(leadId, existingItems) {
+  const byKey = new Map();
+  for (const it of existingItems || []) {
+    if (it?.Chave) byKey.set(it.Chave, it);
+  }
+  let { maxMsgId, maxAgId } = getMaxCursorIds(existingItems);
+  if (maxMsgId === 0 && maxAgId === 0) {
+    return await fetchAllConversationPages(leadId);
+  }
+
+  let cursorNovas = null;
+  let pagesFetched = 0;
+  let prevDepois = null;
+  while (pagesFetched < 25) {
+    const depois = `${maxMsgId}-${maxAgId}`;
+    if (depois === prevDepois) break;
+    prevDepois = depois;
+    pagesFetched += 1;
+
+    const newRes = await callAutocerto("getLeadNewMessages", { id: leadId, depois });
+    if (!newRes.ok) return newRes;
+
+    const newConv = newRes.data || {};
+    if (newConv.CursorNovas) cursorNovas = newConv.CursorNovas;
+    const newItens = Array.isArray(newConv.Itens) ? newConv.Itens : [];
+    let added = 0;
+    for (const it of newItens) {
+      const key = it.Chave || `${it.EhAgendamento ? "a" : "i"}${it.Id}`;
+      if (!byKey.has(key)) added += 1;
+      byKey.set(key, { ...it, Chave: key });
+    }
+    const nextMax = getMaxCursorIds(byKey.values());
+    maxMsgId = nextMax.maxMsgId;
+    maxAgId = nextMax.maxAgId;
+    const target = parseCursorPair(cursorNovas);
+    if (newItens.length === 0 || added === 0 || (target.msgId <= maxMsgId && target.agId <= maxAgId)) {
+      break;
+    }
+  }
+
+  return {
+    ok: true,
+    items: sortItemsChronologically([...byKey.values()]),
+    cursorNovas,
+    pagesFetched,
+  };
+}
+
+export async function syncLeadToStore(
+  leadId,
+  { store = null, persist = true, fullSync = false, cachedInfo = null } = {}
+) {
   const idNum = Number(leadId);
   const idKey = String(idNum);
+  const initialStore = store || loadLeadStore();
+  const existingEntry = initialStore.leads[idKey];
+  const canIncremental = !fullSync && Array.isArray(existingEntry?.items) && existingEntry.items.length > 0;
 
-  const [detailsRes, convRes] = await Promise.all([
-    callAutocerto("getLeadDetails", { id: idNum }),
-    fetchAllConversationPages(idNum),
-  ]);
+  const detailsPromise = cachedInfo
+    ? Promise.resolve({ ok: true, data: cachedInfo })
+    : callAutocerto("getLeadDetails", { id: idNum });
+  const convPromise = canIncremental
+    ? fetchIncrementalConversation(idNum, existingEntry.items)
+    : fetchAllConversationPages(idNum);
+
+  const [detailsRes, convRes] = await Promise.all([detailsPromise, convPromise]);
 
   if (!detailsRes.ok) return detailsRes;
   if (!convRes.ok) return convRes;
@@ -700,18 +809,51 @@ export async function safeReplyLead({
 
   return await withFileLock(`reply-lead-${idNum}`, async () => {
     // 1. Mandatory pre-send full sync from AutoCerto into persistent file
-    const preSync = await syncLeadToStore(idNum);
+    let preSync = await syncLeadToStore(idNum);
     if (!preSync.ok) {
       return { ok: false, stage: "pre_sync", error: preSync };
     }
 
+    const viaWhatsapp = Number(canal) === 1 || Boolean(templateId);
+    const firstContact = viaWhatsapp && normalizeReplyText(preSync.entry.info?.estadoWhatsapp) === "nunca";
+    let selectedTemplate = templateId;
     // 2. Anti-race & anti-duplicate guards
-    const journal = loadReplyJournal();
+    let journal = loadReplyJournal();
+    if (firstContact || selectedTemplate) {
+      const blocked = getWhatsappEngagementBlock(preSync.entry, journal[idKey]);
+      if (blocked) return { ok: false, aborted: true, reason: "whatsapp_engagement_limit", code: 131049, ...blocked };
+    }
+    if (firstContact) {
+      if (preSync.entry.info?.interno) return { ok: false, aborted: true, reason: "internal_lead" };
+      const templates = await callAutocerto("listWhatsappTemplates", { id: idNum });
+      if (!templates.ok) return { ok: false, stage: "list_whatsapp_templates", error: templates };
+      const title = normalizeTemplateTitle(FIRST_WHATSAPP_TEMPLATE);
+      const matches = normalizeRows(templates.data)
+        .filter((row) => normalizeTemplateTitle(row.titulo ?? row.Titulo) === title)
+        .map((row) => Number(row.id ?? row.Id))
+        .filter((id) => Number.isSafeInteger(id) && id > 0);
+      const uniqueIds = new Set(matches);
+      if (uniqueIds.size !== 1) {
+        const reason = uniqueIds.size === 0 ? "welcome_template_unavailable" : "welcome_template_ambiguous";
+        return { ok: false, aborted: true, reason, templateTitle: FIRST_WHATSAPP_TEMPLATE };
+      }
+      [selectedTemplate] = uniqueIds;
+
+      preSync = await syncLeadToStore(idNum);
+      if (!preSync.ok) return { ok: false, stage: "pre_sync", error: preSync };
+      if (normalizeReplyText(preSync.entry.info?.estadoWhatsapp) !== "nunca") {
+        return { ok: false, aborted: true, reason: "whatsapp_state_changed" };
+      }
+      journal = loadReplyJournal();
+      const blocked = getWhatsappEngagementBlock(preSync.entry, journal[idKey]);
+      if (blocked) return { ok: false, aborted: true, reason: "whatsapp_engagement_limit", code: 131049, ...blocked };
+    }
+
     const guard = evaluateReplyGuards({
       entry: preSync.entry,
       expectedLastClientMessageId,
       texto,
-      templateId,
+      templateId: selectedTemplate,
       allowFollowup,
       force,
       cooldownMs,
@@ -728,10 +870,10 @@ export async function safeReplyLead({
     }
 
     // 3. Send reply or approved template
-    const sendRes = templateId
+    const sendRes = selectedTemplate
       ? await callAutocerto(
           "sendWhatsappTemplate",
-          { id: idNum, modelo: Number(templateId) },
+          { id: idNum, modelo: Number(selectedTemplate) },
           { allowWrites: true }
         )
       : await callAutocerto(
@@ -741,22 +883,73 @@ export async function safeReplyLead({
         );
 
     if (!sendRes.ok) {
+      if (selectedTemplate && isWhatsappEngagementLimit(JSON.stringify(sendRes))) {
+        const at = Date.now();
+        await recordReplyJournal(idKey, { whatsappEngagementBlock: { at, lastClientMessageId: guard.actualLastClientId } });
+        return {
+          ok: false,
+          stage: "send",
+          reason: "whatsapp_engagement_limit",
+          code: 131049,
+          retryNotBefore: new Date(at + WHATSAPP_ENGAGEMENT_WAIT_MS).toISOString(),
+          error: sendRes,
+        };
+      }
       return { ok: false, stage: "send", error: sendRes };
     }
 
     // 4. Persist local idempotency record immediately after confirmed send
-    journal[idKey] = {
+    await recordReplyJournal(idKey, {
       lastRepliedClientMessageId: guard.actualLastClientId,
       sentAt: Date.now(),
       sentAtIso: new Date().toISOString(),
       canal: Number(canal),
-      templateId: templateId ? Number(templateId) : null,
+      templateId: selectedTemplate ? Number(selectedTemplate) : null,
       normalizedText: guard.normalizedText,
-    };
-    saveReplyJournal(journal);
+    });
 
     // 5. Mandatory post-send sync to persist our sent message and catch any simultaneous incoming message
-    const postSync = await syncLeadToStore(idNum);
+    const dInfo = preSync.entry?.info || {};
+    const cachedRawInfo = {
+      IdLead: dInfo.idLead ?? idNum,
+      Nome: dInfo.nome,
+      Telefone: dInfo.telefone,
+      Telefone2: dInfo.telefone2,
+      Email: dInfo.email,
+      Cpf: dInfo.cpf,
+      DataNascimento: dInfo.dataNascimento,
+      Cidade: dInfo.cidade,
+      Bairro: dInfo.bairro,
+      MelhorHorario: dInfo.melhorHorario,
+      DesejaFinanciamento: dInfo.desejaFinanciamento,
+      Midia: dInfo.midia,
+      Interesse: dInfo.interesse,
+      Status: dInfo.status,
+      SubStatus: dInfo.subStatus,
+      Termometro: dInfo.termometro,
+      Responsavel: dInfo.responsavel,
+      Interno: dInfo.interno,
+      EstadoWhatsapp: dInfo.estadoWhatsapp,
+      Canais: dInfo.canais,
+      DataLead: dInfo.dataLead,
+      DataUltimoAndamento: new Date().toISOString(),
+      DataAgendamento: dInfo.dataAgendamento,
+      IdVeiculo: dInfo.idVeiculo,
+      VeiculoMarca: dInfo.veiculoMarca,
+      VeiculoModelo: dInfo.veiculoModelo,
+      VeiculoVersao: dInfo.veiculoVersao,
+      AnoFabricacao: dInfo.anoFabricacao,
+      AnoModelo: dInfo.anoModelo,
+      Placa: dInfo.placa,
+      PrecoAtual: dInfo.precoAtual,
+      Reservado: dInfo.reservado,
+      VeiculoLead: dInfo.veiculoLead,
+      VeiculosInteresse: dInfo.veiculosInteresse,
+      Teor: dInfo.teor,
+      TeorAnexoTitulo: dInfo.teorAnexoTitulo,
+      TeorAnexoUrl: dInfo.teorAnexoUrl,
+    };
+    const postSync = await syncLeadToStore(idNum, { cachedInfo: cachedRawInfo });
     const postLastClientId = Number(postSync.entry?.lastClientMessageId || guard.actualLastClientId);
     const arrivedDuringSend =
       postLastClientId > guard.actualLastClientId
@@ -767,6 +960,7 @@ export async function safeReplyLead({
 
     return {
       ok: true,
+      ...(selectedTemplate ? { templateId: Number(selectedTemplate) } : {}),
       writeResult: sendRes.data || sendRes,
       lastClientMessageIdBeforeSend: guard.actualLastClientId,
       lastClientMessageIdAfterSend: postLastClientId,

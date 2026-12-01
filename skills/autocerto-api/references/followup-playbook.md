@@ -42,27 +42,34 @@ Ao organizar leads ativos para disparo em grupo com template aprovado (`sendWhat
 
 ## Regras de Atendimento & Conversão
 
-- **Sempre que houver carro na troca:**
-  1. Peça os dados completos do usado com o bloco padrão:
-     ```text
-     Qual seria o veículo, amigo?
-     KM
-     Ano
-     Modelo
-     FIPE
-     O que você está pedindo nele?
-     ```
-  2. E o foco principal é **trazer o cliente presencialmente à loja** para avaliar o usado na hora (e consolidar um resumo dos carros na troca para o gerente pré-avaliar).
+- **Vocabulário obrigatório:** **nunca** use a palavra **"pátio"** — fale sempre **"loja"**.
+- **Envio de fotos de carros do estoque para clientes:**
+  - Envie **3 fotos** selecionadas: **1 foto principal (externa)**, **1 foto do painel** e **1 foto dos bancos dianteiros** (envie em blocos com pausa segura se houver risco de limite `#131056` da Meta).
+  - **NUNCA envie fotos de veículo em preparação** (a foto cadastrada no sistema ainda pode não ser do carro pronto — informe que o carro está em preparação e mande quando ficar pronto).
+- **Sempre que houver carro na troca (regra obrigatória):**
+  1. Peça os dados completos do usado para o gerente **Bruno** conseguir pré-avaliar à distância:
+     - **Modelo, versão e motorização** (ex.: `1.0` ou `1.6`)
+     - **Ano** (fabricação/modelo) e **KM**
+     - **Placa**
+     - **Se é básico ou completo** e **principais opcionais** (ar-condicionado, direção hidráulica/elétrica, vidros/travas elétricas, etc.)
+     - **Fotos** do veículo (somente fotos; **vídeos não precisam**)
+     - **Situação/quitação, leilão/sinistro, FIPE e quanto espera pegar**
+  2. **Sempre lembre o cliente** de forma clara: a pré-avaliação à distância é apenas uma **referência inicial** e **não é o valor final negociado** — o valor pode variar bastante para mais ou para menos, porque carro só é avaliado de verdade **presencialmente, como é visto**, na loja.
+  3. **Assim que o cliente enviar as informações e fotos:** consulte a **Tabela FIPE** atualizada e envie tudo consolidado (ficha completa + FIPE + **somente fotos**, sem vídeos) para o WhatsApp do **Douglas Filipe Sousa Melo** (`IdLead: 51749774` · `31984275768`) para ele encaminhar ao gerente **Bruno**.
+  4. Sempre que possível, convide também o cliente para **trazer o carro presencialmente à loja** para avaliação definitiva na hora.
 - **Cliente que informou "Já comprei":**
   1. Agradeça parabenizando pela compra e deixando a porta aberta (*"em caso de troca no futuro, pode procurar a gente"*);
   2. Altere a temperatura para **Frio** (`updateLeadTemperature(id, temperatura=1)`);
   3. Agende retorno futuro para **1 ano** (`scheduleLead(id, tipo=2, dia="dd/mm/aaaa", hora="10:00", observacao="Já comprou...")`).
-- **Cliente pedindo simulação de financiamento:**
-  - Confirme **CPF**, **data de nascimento**, **valor de entrada** (ou se é sem entrada) e **veículo específico disponível no estoque**.
+- **Cliente pedindo simulação de financiamento (regra obrigatória):**
+  - Confirme **CPF**, **data de nascimento**, **se possui CNH**, **valor de entrada** (ou se é sem entrada), **veículo específico disponível no estoque** e **sempre pergunte qual é o valor máximo de parcela por mês que o cliente consegue pagar** (além da preferência de prazo, ex.: 48x ou 60x).
   - Se o carro original já foi vendido, **avise antes e peça para o cliente escolher uma alternativa disponível** na mesma faixa de preço para então rodar a simulação.
 - **Zerar Pendentes (`status: 1`):**
   - Responda quem está dentro da janela de 24h via `replyLead`.
   - Para leads quentes fora da janela de 24h, reabra com `sendWhatsappTemplate`.
+  - Sempre baixe/ouça áudios (`AnexoTipo: "audio"`) antes de responder, e confira `getLeadNewMessages` ao fim do atendimento para não perder áudio enviado durante o ciclo.
+- **Finalizar leads sem WhatsApp / bloqueio definitivo:**
+  - Use `finalizeLead` (`POST /Lead/Finalizar`) com `situacao` e `motivo` obrigatórios (após confirmação).
 
 ---
 
