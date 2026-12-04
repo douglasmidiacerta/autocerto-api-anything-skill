@@ -148,6 +148,24 @@ Execute via MCP `call_write_operation` (when MCP runs with `--allow-writes`) or 
 ### Optional Local Automation Helpers (`scripts/`)
 
 - `scripts/lead-store.mjs`: Full-history conversation sync (`sync <id...>`) to `conversas-leads.md`/`conversas-leads.json` (using `AUTOCERTO_STORE_DIR` or `~/.api-anything/autocerto-store`) and guarded replies (`reply '{"id":...,"expectedLastClientMessageId":...,"texto":"..."}'`) with file locks and duplicate/race protection.
-- `scripts/watch-autocerto.mjs`: Folder watcher (`--seed`, `--once`, or continuous polling) that detects pending/updated leads, auto-categorizes unlinked stock vehicles when uniquely matched, and exits cleanly with full JSON context on activity.
+- `scripts/watch-autocerto.mjs`: Folder watcher (`--seed`, `--once`, or continuous polling) that detects pending/updated leads, auto-categorizes unlinked stock vehicles when uniquely matched, and exits cleanly with full JSON context on activity. Optional auto-reply step (see section 5): off by default, enabled with `WATCH_AUTO_REPLY=1` or `--auto-reply`, previewed with `--dry-reply`.
 
 For preparing and executing prioritized sales follow-ups by combining stock, leads, conversations, and agenda, read [references/followup-playbook.md](./references/followup-playbook.md).
+
+---
+
+## 5. Autoatendimento (optional — off by default)
+
+The watcher can answer leads on its own, from first contact until the visit is scheduled, following the flow in [references/autoatendimento.md](./references/autoatendimento.md), the sales persona in [references/persona-atendimento-autocerto.md](./references/persona-atendimento-autocerto.md), and the approved texts/templates in [references/templates-whatsapp.md](./references/templates-whatsapp.md).
+
+- **Off by default.** Enable only in the environment where the watcher already works, with `WATCH_AUTO_REPLY=1` or `--auto-reply`. Preview what would be sent, without sending anything, with `--once --dry-reply`.
+- **No per-action confirmation inside the approved flow.** Once autoatendimento is enabled, linking a uniquely matched vehicle, replying, sending an approved template and scheduling a visit the customer agreed to happen without asking each time — that is what autoatendimento means (user decision, 2026-12-04). The mandatory-confirmation rule applies to writes **outside** this approved flow. The safety net inside the flow is the unique-match rule (exact plate or a single model in stock; ambiguous → ask the customer), the approved texts/templates, and the guards in `lead-store.mjs`.
+- **Follow-up limit (user decision, 2026-12-04):** at most 2 templates for the same unanswered client message, with at least 24h between them. After that, the lead goes to human follow-up. Replies inside the window do not count toward this limit.
+- **24h WhatsApp window rule (user decision, 2026-12-04):** inside the 24h window, reply with `replyLead` (channel 1) using the approved texts; outside the window, never send free text — only `sendWhatsappTemplate` with an approved template chosen by conversation context. Before sending a template, confirm its `modelo` ID for that lead with `listWhatsappTemplates(id)`.
+- **Hours:** 24h — it answers at any hour (user decision, 2026-12-04).
+- **Always check live stock** with `searchStockJson` before confirming availability, price or km.
+- **Never use the word `pátio`; always use `loja`.**
+- **Hand to a human** when the customer asks for a person, says they already bought, or asks for something outside the flow. Never auto-retry a write whose result was `accepted` or `may_have_applied` — ask the user to check AutoCerto first.
+- **Photos:** `getVehiclePhotos` / `sendVehiclePhoto` are **not** in the current spec (`resources/autocerto.json`, 23 operations verified). Do not claim they were checked. With 0 or 1 photo, tell the customer the vehicle is being prepared and wait for the full material.
+
+Activation (only where the watcher already works): `--seed` first, then `--once --dry-reply` to inspect, then continuous mode with `WATCH_AUTO_REPLY=1`.
