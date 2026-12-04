@@ -45,7 +45,17 @@ cd "$REPO_DIR"
 git pull --rebase --autostash origin main
 
 if [ -n "$(git status --porcelain)" ]; then
-  git add -A
+  # Adicionar somente os caminhos do projeto, nunca tudo com `git add -A`:
+  # um arquivo sensivel fora desses caminhos nao pode ir junto sem querer.
+  for p in skills README.md LICENSE .gitignore CHANGELOG.md .github; do
+    if [ -e "$p" ]; then
+      git add -A -- "$p"
+    fi
+  done
+  if git diff --cached --quiet; then
+    printf 'Nada para sincronizar nos caminhos da skill.\n'
+    exit 0
+  fi
   git commit -m "$MSG"
   git push origin main
   printf 'Sincronizado e enviado para o GitHub (%s).\n' "$(git rev-parse --short HEAD)"
