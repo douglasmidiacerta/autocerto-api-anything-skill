@@ -5,7 +5,7 @@ Skill reutilizável para agentes de IA (**Antigravity**, **Claude Code**, **Code
 ## O que esta skill faz
 
 - **Instala e valida** o `api-anything` (incluindo suporte a **Linux, macOS e Android/Termux/Antigravity CLI** com correção automática de `OPENSSL_CONF`).
-- **Configura o spec local do AutoCerto** (`~/.api-anything/sites/autocerto.json`) em HTTP direto (`tier: 1`) com **12 operações somente leitura** e **12 operações de escrita protegidas por confirmação**:
+- **Configura o spec local do AutoCerto** (`~/.api-anything/sites/autocerto.json`) em HTTP direto (`tier: 1`) com **12 operações somente leitura** e **11 operações de escrita protegidas por confirmação** (23 no total, verificadas em `resources/autocerto.json`):
 
 ### Operações somente leitura (`readOnly: true`)
 - `listStock` — listar e filtrar estoque (busca rápida, placa, ano, preço, página)
@@ -33,12 +33,13 @@ Skill reutilizável para agentes de IA (**Antigravity**, **Claude Code**, **Code
 - `completeAppointment` (`POST /Lead/ConcluirAgendamentoLead`) — concluir visita/ligação agendada (com opção de reagendar)
 - `confirmAppointment` (`POST /Agenda/Confirmar`) — confirmar presença em um agendamento
 - `rescheduleAppointmentTime` (`POST /Agenda/AlterarHorario`) — alterar horário do agendamento no mesmo dia
-- `finalizeLead` (`POST /Lead/Finalizar`) — finalizar um lead no AutoCerto com `situacao` e `motivo` obrigatórios
 
 - **Sincroniza o token anti-CSRF com segurança** via [sync-csrf.mjs](./skills/autocerto-api/scripts/sync-csrf.mjs) diretamente na sessão selada do `api-anything` (`~/.api-anything/sessions/autocerto.json`), sem nunca exibir o token no terminal.
-- **Inclui sincronizador com travas anti-duplicata e watcher resiliente:** [lead-store.mjs](./skills/autocerto-api/scripts/lead-store.mjs) (sync incremental de conversas em Markdown/JSON, primeiro contato automático via template `Bem Vindo 2`, registro de limite Meta `#131049` e trava contra duplicidade) e [watch-autocerto.mjs](./skills/autocerto-api/scripts/watch-autocerto.mjs) (modo serviço `--service` com fila persistente, `--wait-reply`, `--ack`/`--release`, `--status` e atalhos `AutoCerto-Monitor` / `AutoCerto-Atendimento`).
+- **Inclui sincronizador com travas anti-duplicata e watcher resiliente:** [lead-store.mjs](./skills/autocerto-api/scripts/lead-store.mjs) (sync incremental de conversas em Markdown/JSON, primeiro contato automático via template `Bem Vindo 2`, registro de limite Meta `#131049` e trava contra duplicidade) e [watch-autocerto.mjs](./skills/autocerto-api/scripts/watch-autocerto.mjs) (polling com `--seed` / `--once` / contínuo, categorização automática de veículo único no estoque, e passo opcional de autoatendimento — desligado por padrão, ligado com `WATCH_AUTO_REPLY=1` ou `--auto-reply`, prévia com `--dry-reply`).
+- **Autoatendimento (opcional, 24h):** do primeiro contato até agendar a visita, seguindo [autoatendimento.md](./skills/autocerto-api/references/autoatendimento.md), a persona de atendimento ([persona-atendimento-autocerto.md](./skills/autocerto-api/references/persona-atendimento-autocerto.md)) e os templates aprovados ([templates-whatsapp.md](./skills/autocerto-api/references/templates-whatsapp.md)). Dentro da janela de 24h do WhatsApp usa `replyLead`; fora dela, somente `sendWhatsappTemplate` com modelo aprovado. Nunca texto livre fora da janela.
 - **Orienta o login seguro via cookies** (Chrome/Edge/Brave no PC ou **Titanium Browser** no Android), sem nunca pedir senha ou cookies no chat.
 - **Inclui playbook de follow-up** cruzando estoque + leads + conversas + agenda, com trava obrigatória de confirmação humana antes de qualquer escrita.
+- **Integração contínua:** a cada envio, o GitHub roda `node --check` nos scripts, valida o spec e executa os testes de travas, com o log exibido após o check (`.github/workflows/ci.yml`).
 
 ---
 

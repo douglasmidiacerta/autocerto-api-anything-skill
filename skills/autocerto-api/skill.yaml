@@ -1,0 +1,5 @@
+name: "autocerto-api"
+title: "AutoCerto API"
+description: "Operar o painel AutoCerto (estoque, leads, agenda e WhatsApp) pela CLI api-anything, com confirmacao obrigatoria antes de qualquer escrita."
+category: "Work and knowledge"
+include_in_prompt: false
