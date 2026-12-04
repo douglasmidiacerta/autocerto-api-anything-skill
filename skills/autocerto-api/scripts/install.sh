@@ -43,7 +43,9 @@ if ! command -v api-anything >/dev/null 2>&1; then
     exit 1
   fi
   echo "==> Installing api-anything globally..."
-  npm install -g api-anything
+  # Versao fixada: 0.6.0 e a versao testada com esta skill. Sem o pin, uma
+  # versao nova poderia mudar o comportamento sem aviso.
+  npm install -g api-anything@0.6.0
 fi
 
 # 4. On Android/Termux environments, fix shebangs and wrap api-anything with OPENSSL_CONF
